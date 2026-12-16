@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agentic RL with Qwen</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sometype+Mono:wght@400;500&family=Zalando+Sans+Expanded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#000;--panel:#0c0a10;--panel2:#141019;--line:#2a2333;
+  --p:#9046FF;--p2:#A770FF;--t:#EDEDED;--mute:#9b95a5;--c:#7BD9E8;
+  --disp:'Zalando Sans Expanded','Inter',system-ui,sans-serif;
+  --mono:'Sometype Mono',ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--t);font-family:Inter,system-ui,-apple-system,sans-serif;overflow:hidden}
+.slide{position:absolute;inset:0;padding:5vh 6vw 12vh;display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .35s ease,transform .35s ease;overflow:auto}
+.slide.on{opacity:1;pointer-events:auto;transform:none}
+.kicker{font-family:var(--mono);color:var(--p2);font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
+h1,h2,h3{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
+h1{font-size:clamp(34px,5vw,66px);line-height:1.06}
+h2{font-size:clamp(24px,2.8vw,38px);line-height:1.12;margin-bottom:8px}
+h3{font-size:17px;margin-bottom:8px}
+.lede{color:var(--mute);font-size:clamp(15px,1.35vw,19px);max-width:70ch;margin-bottom:20px;line-height:1.5}
+.num{color:var(--c);font-family:var(--mono)}
+.mono{font-family:var(--mono)}
+.mute{color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.eli5{border-left:3px solid var(--c);background:var(--panel);padding:12px 16px;border-radius:0 10px 10px 0;font-size:15px;line-height:1.5;max-width:76ch;margin-top:auto}
+.eli5 b{color:var(--c);font-family:var(--mono);font-weight:500;font-size:12px;letter-spacing:.12em;margin-right:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.spacer{height:16px}
+
+.btn{white-space:nowrap;font:inherit;font-size:14px;background:transparent;color:var(--t);border:1px solid var(--p);border-radius:999px;padding:8px 15px;cursor:pointer;transition:background-color .15s ease,transform .1s ease,border-color .15s ease}
+.btn:active{transform:scale(.96)}
+.btn.solid{background:var(--p);color:#fff}
+.btn.ghost{border-color:var(--line);color:var(--mute)}
+.btn.sel{background:var(--p);color:#fff;border-color:var(--p)}
+.btn:disabled{opacity:.35;cursor:default}
+@media (hover:hover){.btn:not(:disabled):hover{background:rgba(144,70,255,.2)}.btn.solid:not(:disabled):hover,.btn.sel:hover{background:#7d35ea}}
+
+.nav{position:fixed;left:0;right:0;bottom:0;height:9vh;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 6vw;border-top:1px solid #16121c;background:#000;z-index:5}
+.dots{display:flex;gap:7px;align-items:center}
+.dots button{width:8px;height:8px;border-radius:4px;border:0;background:#2a2333;cursor:pointer;transition:width .2s ease,background-color .2s ease}
+.dots button.on{background:var(--p);width:24px}
+.count{font-family:var(--mono);font-size:12px;color:var(--mute)}
+
+.ants{stroke-dasharray:6 6;animation:march 1s linear infinite}
+@keyframes march{to{stroke-dashoffset:-12}}
+
+.hero{margin-top:auto;margin-bottom:auto}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--p);border-radius:10px;padding:8px 14px;font-family:var(--mono);font-size:14px;color:var(--p2);background:var(--panel)}
+.chip.c{border-color:var(--c);color:var(--c)}
+
+/* compare */
+.cmp{display:grid;grid-template-columns:170px 1fr 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.cmp>div{padding:11px 14px;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.4}
+.cmp .hd{font-family:var(--disp);font-size:16px;background:var(--panel2)}
+.cmp .lab{font-family:var(--mono);font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center}
+.cmp .ag{background:rgba(144,70,255,.07)}
+.cmp code{font-family:var(--mono);color:var(--p2);font-size:13px}
+.cmp .rowx{display:none}
+.cmp .rowx.on{display:block;animation:rowin .35s ease}
+.cmp .lab.rowx.on{display:flex}
+@keyframes rowin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* chat transcript */
+.chat{display:flex;flex-direction:column;gap:10px;min-height:300px}
+.msg{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:start;opacity:0;transform:translateY(6px);transition:opacity .35s ease,transform .35s ease}
+.msg.on{opacity:1;transform:none}
+.msg .who{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding-top:10px}
+.msg .body{border:1px solid var(--line);border-radius:10px;padding:9px 13px;font-size:14.5px;line-height:1.5;background:var(--panel)}
+.msg.model .body{border-color:var(--p)}
+.msg.model .who{color:var(--p2)}
+.msg.tool .body{border-color:var(--c)}
+.msg.tool .who{color:var(--c)}
+.tagx{font-family:var(--mono);color:var(--p2)}
+.note{font-family:var(--mono);font-size:12.5px;color:var(--c);line-height:1.5;min-height:40px}
+
+/* rulebook */
+pre.code{font-family:var(--mono);font-size:14px;line-height:1.65;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;white-space:pre-wrap;color:var(--t)}
+pre.code .hl{color:var(--p2)}
+.rules{display:flex;flex-direction:column;gap:10px}
+.rule{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;font-size:14.5px;line-height:1.45}
+.rule .n{font-family:var(--mono);color:var(--c);font-size:20px}
+
+/* score it */
+.scen{display:flex;flex-direction:column;gap:8px}
+.scen .btn{text-align:left;white-space:normal;border-radius:12px}
+.bd{font-family:var(--mono);font-size:14px;line-height:1.9}
+.bd .tot{font-size:30px;color:var(--c)}
+
+/* grpo */
+.gr{display:grid;grid-template-columns:56px 1fr 64px 220px;gap:10px;align-items:center;font-size:13px;margin:5px 0}
+.gr .acts{display:flex;gap:5px;flex-wrap:wrap}
+.gr .a{font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:6px;border:1px solid var(--line);color:var(--mute)}
+.gr .a.calc{border-color:var(--p);color:var(--p2)}
+.gr .a.ok{border-color:var(--c);color:var(--c)}
+.gr .advt{position:relative;height:14px;background:#120f17;border-radius:7px}
+.gr .advt .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mute)}
+.gr .advt .f{position:absolute;top:0;height:100%;border-radius:7px;transition:all .3s ease}
+.gr .advt .f.pos{background:var(--p)}
+.gr .advt .f.neg{background:#4a4453}
+.gsum{font-family:var(--mono);font-size:13px;color:var(--mute);margin-top:10px;line-height:1.7}
+.gsum span{color:var(--c)}
+
+/* credit */
+.toks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;line-height:1}
+.tk{font-family:var(--mono);font-size:14px;padding:7px 9px;border-radius:7px;border:1px solid var(--line);color:var(--mute);background:var(--panel);transition:background-color .3s ease,border-color .3s ease,color .3s ease}
+.tk.w{border-color:var(--p);color:var(--t)}
+.tk.w.up{background:rgba(144,70,255,.35)}
+.tk.w.down{background:#1b1622;color:var(--mute);border-style:dashed}
+.tk .ar{font-size:11px;margin-left:4px;color:var(--c)}
+.sep{width:100%;height:0}
+.lg{display:flex;gap:18px;font-size:12.5px;color:var(--mute);margin-top:14px;flex-wrap:wrap}
+.lg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+
+/* lora */
+.lora{display:grid;grid-template-columns:1fr 300px;gap:24px;align-items:center}
+.dotsgrid{display:grid;grid-template-columns:repeat(40,1fr);gap:3px}
+.dotsgrid i{aspect-ratio:1;border-radius:2px;background:#2a2333}
+.dotsgrid i.ad{background:#1b1622;outline:1px dashed #3a3245;transition:background-color .35s ease,outline-color .35s ease}
+.dotsgrid.on i.ad{background:var(--p);outline-color:var(--p)}
+.bignum{font-family:var(--mono);font-size:32px;color:var(--c)}
+
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.st{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--panel);transition:border-color .3s ease,background-color .3s ease;display:flex;flex-direction:column;gap:6px}
+.st.hot{border-color:var(--p);background:rgba(144,70,255,.16)}
+.st .n{font-family:var(--mono);color:var(--c);font-size:12px}
+.st h3{font-size:15px;margin:0}
+.st p{font-size:13.5px;line-height:1.45;color:var(--mute)}
+.st .big{font-family:var(--mono);color:var(--p2);font-size:20px}
+
+/* results */
+.xt{width:100%;border-collapse:collapse;font-size:14.5px}
+.xt th{font-family:var(--mono);font-weight:500;font-size:12px;color:var(--mute);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);letter-spacing:.06em;text-transform:uppercase}
+.xt td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}
+.xt td.v{font-family:var(--mono);color:var(--c)}
+.xt td.v.m{color:var(--mute)}
+.xt code,.cmds code{font-family:var(--mono);color:var(--p2);font-size:13px}
+.pending{border:1px dashed var(--line);border-radius:12px;padding:22px;color:var(--mute);font-size:15px;line-height:1.6}
+.pending code{font-family:var(--mono);color:var(--p2);font-size:13px}
+.chart{width:100%;height:330px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.cmds{font-family:var(--mono);font-size:14px;line-height:1.9;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px}
+.cmds div{color:var(--t)}
+.watch{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.watch .panel h3{color:var(--p2)}
+.watch .panel p{font-size:14.5px;line-height:1.5}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- 1 -->
+<section class="slide" data-title="Title">
+  <div class="hero">
+    <div class="kicker">Agentic RL · part 2 · a real LLM</div>
+    <h1>Teaching Qwen when<br>to grab the calculator</h1>
+    <p class="lede" style="margin-top:18px">Same homework game as the toy. This time the brain is a real language model, Qwen2.5-0.5B-Instruct, trained with GRPO on the laptop's own GPU.</p>
+    <div class="row">
+      <span class="chip">Qwen2.5-0.5B-Instruct</span>
+      <span class="chip c">494M weights</span>
+      <span class="chip">Apple GPU (MPS)</span>
+      <span class="chip c">GRPO, written by hand</span>
+      <span class="chip">LoRA adapter</span>
+    </div>
+  </div>
+  <div class="eli5"><b>LIKE I'M FIVE</b>Last time the kid was a tiny robot with four numbers for a brain. Now the kid can already read and write. We still hand out stickers for right answers and charge a little for each calculator use, and the kid works out the rest.</div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-title="Toy vs Qwen">
+  <div class="kicker">What changes</div>
+  <h2>Same game, real brain</h2>
+  <p class="lede">The questions, the calculator, the scoring rule and the GRPO idea all carry over from the toy. The brain and the way it makes moves are new.</p>
+  <div class="cmp" id="cmp">
+    <div class="hd"></div><div class="hd">The toy (<span class="mono">train.py</span>)</div><div class="hd ag">Qwen (<span class="mono">llm/</span>)</div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="btn" id="cmpNext">Show next row</button><button class="btn ghost" id="cmpAll">Show all</button></div>
+  <div class="eli5"><b>LIKE I'M FIVE</b>The toy picked from two buttons. Qwen has no buttons. It writes words, so even "use the calculator" has to be written down as words.</div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-title="Tools are text">
+  <div class="kicker">One episode, step by step</div>
+  <h2>A tool call is a sentence the model writes</h2>
+  <div class="grid2" style="flex:1;min-height:0">
+    <div class="chat" id="chat"></div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="panel">
+        <h3>What our code is doing</h3>
+        <div class="note" id="chatNote">Press Step to start.</div>
+      </div>
+      <div class="row"><button class="btn solid" id="chatStep">Step</button><button class="btn ghost" id="chatReset">Start over</button></div>
+      <p class="mute" style="font-size:14px;line-height:1.5">The model writes until it reaches <span class="tagx">&lt;/calc&gt;</span> or <span class="tagx">&lt;/answer&gt;</span>, then stops. These are called <b>stop strings</b>. The pause gives our Python code its turn to read the text and act on it.</p>
+    </div>
+  </div>
+  <div class="eli5"><b>LIKE I'M FIVE</b>The kid writes "calculator, please: 347 times 829" on a note and waits. We do the sum, write the answer on the note, and hand it back.</div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-title="The rulebook">
+  <div class="kicker">The system prompt, exactly as in agent.py</div>
+  <h2>The rulebook Qwen reads first</h2>
+  <div class="grid2">
+<pre class="code">You are a helpful assistant with a calculator tool.
+To use the calculator, write <span class="hl">&lt;calc&gt;EXPRESSION&lt;/calc&gt;</span> and stop. You will receive the result.
+When you know the final answer to a math question, write it as <span class="hl">&lt;answer&gt;NUMBER&lt;/answer&gt;</span>.</pre>
+    <div class="rules">
+      <div class="rule"><span class="n">1</span><div><b>To ask for help,</b> wrap the sum in calc tags. Our code finds the tags with a pattern match.</div></div>
+      <div class="rule"><span class="n">2</span><div><b>Then stop and wait.</b> The calculator's reply comes back as a new message with the role <span class="mono">tool</span>.</div></div>
+      <div class="rule"><span class="n">3</span><div><b>To finish,</b> wrap the number in answer tags. Only a number inside those tags gets scored.</div></div>
+      <div class="rule"><span class="n">4</span><div><b>The calculator is safe.</b> It understands numbers and <span class="mono">+ − × ÷ ( )</span> only, and it never runs code the model writes.</div></div>
+      <div class="rule"><span class="n">5</span><div><b>Three turns at most.</b> If the model keeps calling the calculator and never answers, the episode ends with no answer.</div></div>
+    </div>
+  </div>
+  <div class="eli5"><b>LIKE I'M FIVE</b>Before the homework starts, we tell the kid the rules once: how to ask for the calculator, and how to write the final answer so the teacher can find it.</div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-title="Score it">
+  <div class="kicker">The reward, same rule as the toy</div>
+  <h2>Score an episode yourself</h2>
+  <p class="lede">+1 for a right number inside <span class="tagx">&lt;answer&gt;</span> tags, minus 0.1 for every calculator call. Pick an ending.</p>
+  <div class="grid2" style="grid-template-columns:1.1fr 1fr">
+    <div class="scen" id="scen"></div>
+    <div class="panel">
+      <h3 id="scTitle">Pick an ending on the left</h3>
+      <div class="bd" id="scBody"></div>
+    </div>
+  </div>
+  <div class="eli5"><b>LIKE I'M FIVE</b>The teacher only looks inside the answer box. A right number scribbled in the margin gets no sticker. So Qwen has to learn the format as well as the maths.</div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-title="GRPO">
+  <div class="kicker">Group Relative Policy Optimization</div>
+  <h2>Eight tries at one question, compared</h2>
+  <p class="lede">For each question, Qwen plays 8 times with a little randomness. Each try's <b>advantage</b> is how much better it scored than its group: (score − group average) ÷ group spread.</p>
+  <div class="row" style="margin-bottom:12px">
+    <button class="btn solid" id="gHard">Sample 8 tries: 347 × 829</button>
+    <button class="btn" id="gEasy">Sample 8 tries: 4 + 5</button>
+  </div>
+  <div id="gRows"></div>
+  <div class="gsum" id="gSum"></div>
+  <div class="eli5"><b>LIKE I'M FIVE</b>The kid does the same question eight times. The tries that beat the kid's own average become habits, the rest fade. When all eight tries score the same there is nothing to compare, so that question teaches nothing and the code skips it. <span class="mute">(The tries here are made up for illustration. The real ones come from Qwen.)</span></div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-title="Who gets credit">
+  <div class="kicker">What the update touches</div>
+  <h2>Only the words Qwen wrote get the credit</h2>
+  <p class="lede">The question and the calculator's reply are context. The training step changes the chance of each word the model itself wrote, in the direction of that episode's advantage.</p>
+  <div class="row" style="margin-bottom:16px">
+    <button class="btn sel" id="cUp">This episode beat its group (+1.2)</button>
+    <button class="btn" id="cDown">This episode fell short (−0.8)</button>
+  </div>
+  <div class="panel"><div class="toks" id="toks"></div>
+    <div class="lg"><span><i style="background:var(--panel);border:1px solid var(--line)"></i>context, no update</span><span><i style="background:rgba(144,70,255,.35);border:1px solid var(--p)"></i>written by Qwen, made more likely</span><span><i style="background:#1b1622;border:1px dashed var(--p)"></i>written by Qwen, made less likely</span></div>
+  </div>
+  <div class="spacer"></div>
+  <p class="mono mute" style="font-size:13.5px">loss = − Σ ( log-probability of each written token × advantage ) ÷ number of written tokens</p>
+  <div class="eli5"><b>LIKE I'M FIVE</b>We praise or correct the kid's own handwriting, never the calculator's. The calculator was right either way.</div>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-title="LoRA">
+  <div class="kicker">Low-Rank Adaptation</div>
+  <h2>Sticky notes on a textbook</h2>
+  <p class="lede">Changing all 494 million weights would be slow and memory-hungry. So the original model stays frozen and we train a small add-on next to its layers. Untrained Qwen is the add-on switched off. Trained Qwen is the add-on switched on.</p>
+  <div class="lora">
+    <div class="dotsgrid" id="dg"></div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div><div class="bignum">494M</div><div class="mute" style="font-size:13px">frozen weights in Qwen2.5-0.5B</div></div>
+      <div><div class="bignum" style="color:var(--p2)">≈ 8.8M</div><div class="mute" style="font-size:13px">trainable LoRA weights, under 2% of the model (rank 16 on all 7 layer types, 24 layers)</div></div>
+      <label class="row" style="cursor:pointer;font-size:15px"><input type="checkbox" id="loraOn" style="accent-color:var(--p);width:18px;height:18px"> Switch the adapter on</label>
+      <div class="mono" style="font-size:13px;color:var(--c)" id="loraLbl">Adapter off: untrained Qwen</div>
+      <div class="mute" style="font-size:13px">Saved to <span class="mono">llm/trained-adapter/</span></div>
+    </div>
+  </div>
+  <div class="eli5"><b>LIKE I'M FIVE</b>We don't rewrite the kid's textbook. We add sticky notes. Peel them off and you have the old kid back, which makes a fair side-by-side comparison easy. <span class="mute">(Grid not to scale: each purple square stands for many more weights than it looks.)</span></div>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-title="One training step">
+  <div class="kicker">train_grpo.py, one step</div>
+  <h2>What happens in one training step</h2>
+  <p class="lede">The default run repeats this 40 times and saves the adapter every 10 steps.</p>
+  <div class="pipe" id="pipe">
+    <div class="st"><span class="n">1</span><h3>Pick questions</h3><div class="big">8</div><p>A random mix of easy sums and hard multiplications.</p></div>
+    <div class="st"><span class="n">2</span><h3>Play</h3><div class="big">8 × 8 = 64</div><p>Episodes, up to 3 turns each, with randomness (temperature 1.0).</p></div>
+    <div class="st"><span class="n">3</span><h3>Score</h3><div class="big">+1 / −0.1</div><p>Right answer, minus each calculator call.</p></div>
+    <div class="st"><span class="n">4</span><h3>Compare</h3><div class="big">advantage</div><p>Each try against its own group. Groups where every try tied are skipped.</p></div>
+    <div class="st"><span class="n">5</span><h3>Update</h3><div class="big">LoRA only</div><p>AdamW, learning rate 0.00005, gradients clipped at 1.0.</p></div>
+  </div>
+  <div class="row" style="margin-top:16px"><button class="btn solid" id="pipePlay">Play one step</button><span class="mono mute" style="font-size:13px" id="pipeLbl"></span></div>
+  <div class="eli5"><b>LIKE I'M FIVE</b>Eight homework questions, eight tries each, a sticker count, a comparison, and a few new sticky notes. Then the next round.</div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-title="How we measure">
+  <div class="kicker">evaluate.py</div>
+  <h2>The same 100 questions, before and after</h2>
+  <p class="lede">50 easy and 50 hard questions, the same ones every time, answered without randomness. Four numbers per difficulty.</p>
+  <div id="evalBox"></div>
+  <div class="eli5"><b>LIKE I'M FIVE</b>Same test paper, before and after the lessons. If the kid has learned, easy sums get done in the head and big ones go to the calculator.</div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-title="Training curve">
+  <div class="kicker">trained-adapter/training_log.json</div>
+  <h2>Watch it learn</h2>
+  <div class="row" style="margin-bottom:10px"><button class="btn sel" id="chA">Accuracy and reward</button><button class="btn" id="chB">Calculator use</button></div>
+  <div id="curveBox" style="flex:1;min-height:0"></div>
+  <div class="eli5"><b>LIKE I'M FIVE</b>Each point along a line is one round of homework. You want the hard-question line to climb, and calculator use on easy sums to fall.</div>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-title="Signs to watch">
+  <div class="kicker">Reading the training log</div>
+  <h2>Four signs to watch while it trains</h2>
+  <div class="watch">
+    <div class="panel"><h3>Groups with signal</h3><p>Printed every step as <span class="mono">groups with signal 5/8</span>. It counts questions whose 8 tries did not all tie. Near 0/8 means the model has little to learn from, either because it already aces everything or because it fails everything.</p></div>
+    <div class="panel"><h3>&lt;answer&gt; tag rate</h3><p>The share of episodes that ended with the answer tag. A small model often forgets the format at first, and every forgotten tag scores 0. This number usually rises first.</p></div>
+    <div class="panel"><h3>Calculator calls per question</h3><p>On hard questions it should approach 1.0. On easy ones it should drop towards 0. Two or more calls per question means the model is wasting reward.</p></div>
+    <div class="panel"><h3>Reward and accuracy together</h3><p>Reward is what we pay for, accuracy is what we want. When reward climbs while accuracy stays flat, the model has found a loophole in the scoring, like the <span class="mono">--hack</span> run in the toy.</p></div>
+  </div>
+  <div class="eli5"><b>LIKE I'M FIVE</b>Watch the sticker count and the test marks together. If stickers go up but marks don't, the kid has found a trick to get stickers.</div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-title="Run it">
+  <div class="kicker">On the laptop</div>
+  <h2>Run it, step by step</h2>
+  <div class="grid2">
+    <div>
+      <h3>In Terminal</h3>
+      <div class="cmds" id="cmds">
+        <div>cd ~/Desktop/agentic-rl-demo/llm</div>
+        <div>.venv/bin/python check_setup.py</div>
+        <div>.venv/bin/python evaluate.py</div>
+        <div>.venv/bin/python train_grpo.py --probe</div>
+        <div>.venv/bin/python train_grpo.py</div>
+        <div>.venv/bin/python evaluate.py trained-adapter</div>
+      </div>
+      <p class="mute" style="font-size:13.5px;line-height:1.55;margin-top:10px">In order: check the libraries and GPU, score untrained Qwen, play one batch to see how varied the scores are, train, then score trained Qwen.</p>
+    </div>
+    <div>
+      <h3>Suggested split</h3>
+      <table class="xt">
+        <tr><th>Who</th><th>Owns</th><th>Explains</th></tr>
+        <tr><td>Person A</td><td><code>agent.py</code></td><td>The rulebook, the tags, the safe calculator, the scoring rule, and why a missing tag scores 0.</td></tr>
+        <tr><td>Person B</td><td><code>train_grpo.py</code></td><td>Groups and advantages, which tokens get credit, and what LoRA trains.</td></tr>
+        <tr><td>Both</td><td><code>evaluate.py</code></td><td>Before and after numbers, and whether reward and accuracy moved together.</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="eli5"><b>NEXT</b>A chat app that sends one question to untrained and trained Qwen side by side, so you can watch the difference live.</div>
+</section>
+
+<nav class="nav">
+  <button class="btn ghost" id="prev">← Back</button>
+  <div class="dots" id="dots"></div>
+  <div class="row"><span class="count" id="count"></span><button class="btn solid" id="next">Next →</button></div>
+</nav>
+
+<script src="results.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const slides=[...document.querySelectorAll('.slide')];
+const onEnter={};let cur=0;
+slides.forEach((s,i)=>{const b=document.createElement('button');b.title=s.dataset.title;b.onclick=()=>go(i);$('dots').appendChild(b)});
+function go(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,j)=>s.classList.toggle('on',j===cur));
+  [...$('dots').children].forEach((b,j)=>b.classList.toggle('on',j===cur));
+  $('count').textContent=(cur+1)+' / '+slides.length;
+  $('prev').disabled=cur===0;$('next').disabled=cur===slides.length-1;
+  history.replaceState(null,'','#'+(cur+1));
+  onEnter[cur]&&onEnter[cur]();
+}
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(['ArrowRight','PageDown'].includes(e.key)){e.preventDefault();go(cur+1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}
+});
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const pct=v=>Math.round(v*100)+'%';
+const sgn=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2);
+
+/* ---------- 2 compare ---------- */
+const CMP=[
+ ['The brain','A table of 4 numbers','A language model with 494 million weights that can already read and write'],
+ ['A move','Pick "answer" or "calculator"','Write text, which may contain <code>&lt;calc&gt;…&lt;/calc&gt;</code> or <code>&lt;answer&gt;…&lt;/answer&gt;</code>'],
+ ['The tool reply','A number handed straight to the agent','A new chat message with the role <code>tool</code>, added to what the model reads next'],
+ ['Scoring','+1 right, −0.1 per call','Same rule, plus the number must sit inside answer tags'],
+ ['What training changes','The 4 numbers','A small LoRA add-on of about 8.8 million weights; the 494 million stay frozen'],
+ ['Runs on','The laptop CPU, under a second','The laptop GPU through PyTorch (MPS); each step plays 64 full episodes'],
+];
+const cmpEl=$('cmp');let cmpN=0;
+CMP.forEach(([l,a,b])=>cmpEl.insertAdjacentHTML('beforeend',`<div class="lab rowx">${l}</div><div class="rowx">${a}</div><div class="ag rowx">${b}</div>`));
+const cmpRows=[...cmpEl.querySelectorAll('.rowx')];
+function cmpShow(){cmpRows.forEach((r,i)=>r.classList.toggle('on',Math.floor(i/3)<cmpN));$('cmpNext').disabled=cmpN>=CMP.length}
+$('cmpNext').onclick=()=>{cmpN++;cmpShow()};$('cmpAll').onclick=()=>{cmpN=CMP.length;cmpShow()};
+onEnter[1]=()=>{if(cmpN===0){cmpN=1;cmpShow()}};cmpShow();
+
+/* ---------- 3 tools are text ---------- */
+const CHAT=[
+ ['system','Rulebook','The system prompt goes in first. It explains the two tags. (Next slide shows it word for word.)'],
+ ['user','What is 347 * 829?','A hard question. Qwen reads the rulebook and the question together.'],
+ ['model','<span class="tagx">&lt;calc&gt;</span>347 * 829<span class="tagx">&lt;/calc&gt;</span>','Qwen wrote a calc tag. Generation stopped at the closing tag. Our code finds the tag and sends "347 * 829" to the safe calculator. Calls so far: 1.'],
+ ['tool','287663','The calculator\'s result goes back into the chat as a tool message. Qwen now reads everything above, plus this.'],
+ ['model','<span class="tagx">&lt;answer&gt;</span>287663<span class="tagx">&lt;/answer&gt;</span>','An answer tag. The episode ends. 287663 matches the true answer: +1, minus 0.1 for one calculator call. Reward = +0.90.'],
+];
+let chatN=0;
+CHAT.forEach(([r,t])=>$('chat').insertAdjacentHTML('beforeend',`<div class="msg ${r}"><div class="who">${r==='model'?'qwen':r}</div><div class="body">${t}</div></div>`));
+const chatMsgs=[...$('chat').children];
+function chatShow(){chatMsgs.forEach((m,i)=>m.classList.toggle('on',i<chatN));$('chatNote').textContent=chatN?CHAT[chatN-1][2]:'Press Step to start.';$('chatStep').disabled=chatN>=CHAT.length}
+$('chatStep').onclick=()=>{chatN++;chatShow()};$('chatReset').onclick=()=>{chatN=1;chatShow()};
+onEnter[2]=()=>{if(chatN===0){chatN=1;chatShow()}};chatShow();
+
+/* ---------- 5 score it ---------- */
+const SC=[
+ {t:'Easy: 4 + 5, answers straight away',q:'4 + 5',w:'<answer>9</answer>',calls:0,right:true},
+ {t:'Hard: calculator once, then the right answer',q:'347 × 829',w:'<calc>347 * 829</calc> … <answer>287663</answer>',calls:1,right:true},
+ {t:'Hard: guesses without the calculator',q:'347 × 829',w:'<answer>286000</answer>',calls:0,right:false},
+ {t:'Hard: right number, forgot the answer tags',q:'347 × 829',w:'<calc>347 * 829</calc> … The answer is 287663.',calls:1,right:false,notag:true},
+ {t:'Easy: uses the calculator anyway',q:'4 + 5',w:'<calc>4 + 5</calc> … <answer>9</answer>',calls:1,right:true},
+ {t:'Hard: calculator three times, never answers',q:'347 × 829',w:'<calc>…</calc> <calc>…</calc> <calc>…</calc>',calls:3,right:false,out:true},
+];
+SC.forEach((s,i)=>$('scen').insertAdjacentHTML('beforeend',`<button class="btn ghost" data-i="${i}">${s.t}</button>`));
+[...$('scen').children].forEach(b=>b.onclick=()=>{
+  [...$('scen').children].forEach(x=>x.classList.toggle('sel',x===b));
+  const s=SC[+b.dataset.i];const r=(s.right?1:0)-0.1*s.calls;
+  $('scTitle').textContent=s.t;
+  let why=s.right?'right number in answer tags':s.notag?'no answer tags, so nothing to score':s.out?'ran out of 3 turns with no answer':'wrong number';
+  $('scBody').innerHTML=`<div class="mute">Qwen wrote: <span class="tagx">${esc(s.w)}</span></div>
+   <div>answer: <span class="num">${s.right?'+1.00':'+0.00'}</span> <span class="mute">(${why})</span></div>
+   <div>calculator: <span class="num">−${(0.1*s.calls).toFixed(2)}</span> <span class="mute">(${s.calls} call${s.calls===1?'':'s'} × 0.1)</span></div>
+   <div style="margin-top:8px">reward <span class="tot">${sgn(r)}</span></div>`;
+});
+$('scen').children[1].click();
+
+/* ---------- 6 grpo ---------- */
+let seed=7;const rnd=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296};
+const HARD_OUT=[
+ {acts:[['calc','calc'],['ans ok','287663']],r:0.9,p:.35},
+ {acts:[['ans','286000']],r:0,p:.3},
+ {acts:[['calc','calc'],['a','no tag']],r:0,p:.12},
+ {acts:[['calc','calc'],['calc','calc'],['ans ok','287663']],r:0.8,p:.13},
+ {acts:[['calc','calc'],['calc','calc'],['calc','calc']],r:-0.3,p:.1},
+];
+function pick(){let x=rnd(),a=0;for(const o of HARD_OUT){a+=o.p;if(x<a)return o}return HARD_OUT[0]}
+function grpo(easy){
+  let tries;
+  if(easy)tries=Array.from({length:8},()=>({acts:[['ans ok','9']],r:1}));
+  else{do{tries=Array.from({length:8},pick)}while(new Set(tries.map(t=>t.r)).size<3)}
+  const rs=tries.map(t=>t.r),m=rs.reduce((a,b)=>a+b)/8,sd=Math.sqrt(rs.reduce((a,b)=>a+(b-m)**2,0)/8);
+  $('gRows').innerHTML=tries.map((t,i)=>{
+    const a=sd<1e-6?0:(t.r-m)/(sd+1e-6),w=Math.min(50,Math.abs(a)*22);
+    return `<div class="gr"><span class="mono mute">try ${i+1}</span><div class="acts">${t.acts.map(([c,l])=>`<span class="a ${c}">${l}</span>`).join('')}</div><span class="num">${sgn(t.r)}</span>
+    <div class="advt"><div class="mid"></div><div class="f ${a>=0?'pos':'neg'}" style="left:${a>=0?50:50-w}%;width:${w}%"></div></div></div>`}).join('');
+  $('gSum').innerHTML=sd<1e-6
+   ?`group average <span>${sgn(m)}</span> · spread <span>0.00</span> · every try tied, so this group is <span>skipped</span>: nothing to learn from it`
+   :`group average <span>${sgn(m)}</span> · spread <span>${sd.toFixed(2)}</span> · purple bars get pushed up, grey bars get pushed down`;
+  $('gHard').classList.toggle('solid',!easy);$('gEasy').classList.toggle('solid',easy);
+}
+$('gHard').onclick=()=>grpo(false);$('gEasy').onclick=()=>grpo(true);grpo(false);
+
+/* ---------- 7 credit ---------- */
+const TOK=[['c','[system] rulebook…'],['c','[user]'],['c','What'],['c','is'],['c','347'],['c','*'],['c','829'],['c','?'],['br'],
+ ['w','<calc>'],['w','347'],['w',' *'],['w',' 829'],['w','</calc>'],['br'],['c','[tool]'],['c','287663'],['br'],['w','<answer>'],['w','287'],['w','663'],['w','</answer>'],['w','<|im_end|>']];
+function credit(up){
+  $('toks').innerHTML=TOK.map(([k,t])=>k==='br'?'<span class="sep"></span>':`<span class="tk ${k==='w'?'w '+(up?'up':'down'):''}">${esc(t)}${k==='w'?`<span class="ar">${up?'↑':'↓'}</span>`:''}</span>`).join('');
+  $('cUp').classList.toggle('sel',up);$('cDown').classList.toggle('sel',!up);
+}
+$('cUp').onclick=()=>credit(true);$('cDown').onclick=()=>credit(false);credit(true);
+
+/* ---------- 8 lora ---------- */
+(function(){const g=$('dg');let h='';for(let r=0;r<14;r++)for(let c=0;c<40;c++)h+=`<i${(c===38||c===39)&&r<6?' class="ad"':''}></i>`;g.innerHTML=h;})();
+$('loraOn').onchange=e=>{$('dg').classList.toggle('on',e.target.checked);$('loraLbl').textContent=e.target.checked?'Adapter on: trained Qwen':'Adapter off: untrained Qwen'};
+
+/* ---------- 9 pipeline ---------- */
+const PST=[...document.querySelectorAll('#pipe .st')];let pipeT=[];
+$('pipePlay').onclick=()=>{
+  pipeT.forEach(clearTimeout);pipeT=[];
+  const lbl=['picking 8 questions','playing 64 episodes on the GPU','scoring each episode','comparing tries inside each group','nudging the LoRA weights','step done'];
+  PST.forEach(s=>s.classList.remove('hot'));
+  for(let i=0;i<=PST.length;i++)pipeT.push(setTimeout(()=>{PST.forEach((s,j)=>s.classList.toggle('hot',j===i));$('pipeLbl').textContent=lbl[i]},i*900));
+};
+
+/* ---------- 10 + 11 results ---------- */
+const R=window.QWEN_RESULTS||null;
+const PENDING_EVAL=`<div class="pending"><b style="color:var(--t)">No scores yet.</b> After training finishes, run these in Terminal, then reload this page:
+<div class="cmds" style="margin-top:12px"><div>cd ~/Desktop/agentic-rl-demo/llm</div><div>.venv/bin/python evaluate.py &gt; ../qwen-deck/eval-untrained.txt</div><div>.venv/bin/python evaluate.py trained-adapter &gt; ../qwen-deck/eval-trained.txt</div><div>python3 ../qwen-deck/make_results.py</div></div></div>`;
+const METRICS=[['right','Right answers',pct],['calc_per_q','Calculator calls per question',v=>v.toFixed(2)],['used_answer_tag','Used the answer tag',pct],['reward','Average reward',sgn]];
+function evalTable(){
+  const ev=R&&R.eval;
+  if(!ev||(!ev.untrained&&!ev.trained)){$('evalBox').innerHTML=PENDING_EVAL;return}
+  const cell=(m,d,k,f)=>m&&m[d]?`<td class="v">${f(m[d][k])}</td>`:'<td class="v m">pending</td>';
+  let h='<table class="xt"><tr><th>Measure</th><th>Easy · untrained</th><th>Easy · trained</th><th>Hard · untrained</th><th>Hard · trained</th></tr>';
+  METRICS.forEach(([k,l,f])=>{h+=`<tr><td>${l}</td>${cell(ev.untrained,'easy',k,f)}${cell(ev.trained,'easy',k,f)}${cell(ev.untrained,'hard',k,f)}${cell(ev.trained,'hard',k,f)}</tr>`});
+  $('evalBox').innerHTML=h+'</table>';
+}
+evalTable();
+let chartMode='A';
+function curve(){
+  const log=R&&R.log;
+  if(!log||!log.length){$('curveBox').innerHTML=`<div class="pending"><b style="color:var(--t)">No training log yet.</b> <code>train_grpo.py</code> writes <code>trained-adapter/training_log.json</code> every 10 steps. Run <code>python3 ~/Desktop/agentic-rl-demo/qwen-deck/make_results.py</code> and reload to draw it.</div>`;return}
+  const W=1000,H=330,L=50,Rm=20,T=14,B=34;
+  const series=chartMode==='A'
+    ?[['reward','Reward','var(--c)'],['right_hard','Right · hard','var(--p)'],['right_easy','Right · easy','var(--p2)'],['answer_tag','Used answer tag','#6b6475']]
+    :[['calc_hard','Calc calls · hard','var(--p)'],['calc_easy','Calc calls · easy','var(--c)']];
+  const lo=chartMode==='A'?Math.min(0,...log.map(r=>r.reward)):0;
+  const hi=chartMode==='A'?1:Math.max(1,...log.map(r=>Math.max(r.calc_hard,r.calc_easy)));
+  const n=log.length,x=i=>L+(n<2?0:i/(n-1))*(W-L-Rm),y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+  const ticks=chartMode==='A'?(lo<-0.15?[lo,0,0.5,1]:[0,0.5,1]):[0,hi/2,hi];
+  ticks.forEach(v=>{s+=`<line x1="${L}" x2="${W-Rm}" y1="${y(v)}" y2="${y(v)}" stroke="#1f1a26"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-family="Sometype Mono" font-size="12" fill="#9b95a5">${v.toFixed(chartMode==='A'?1:1)}</text>`});
+  s+=`<text x="${W-Rm}" y="${H-8}" text-anchor="end" font-family="Sometype Mono" font-size="12" fill="#9b95a5">step ${log[n-1].step}</text><text x="${L}" y="${H-8}" font-family="Sometype Mono" font-size="12" fill="#9b95a5">step ${log[0].step}</text>`;
+  series.forEach(([k,,c])=>{s+=`<polyline fill="none" stroke="${c}" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${log.map((r,i)=>x(i)+','+y(r[k])).join(' ')}"/>`});
+  s+='</svg><div class="legend">'+series.map(([k,l,c])=>`<span><i style="background:${c}"></i>${l}: ${chartMode==='A'&&k!=='reward'?pct(log[0][k])+' → '+pct(log[n-1][k]):log[0][k].toFixed(2)+' → '+log[n-1][k].toFixed(2)}</span>`).join('')+'</div>';
+  $('curveBox').innerHTML=s;
+  $('chA').classList.toggle('sel',chartMode==='A');$('chB').classList.toggle('sel',chartMode==='B');
+}
+$('chA').onclick=()=>{chartMode='A';curve()};$('chB').onclick=()=>{chartMode='B';curve()};curve();
+
+go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+</script>
+</body>
+</html>

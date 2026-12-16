@@ -1,0 +1,12 @@
+# Python environment and caches (recreate with the commands in README.md)
+.venv/
+__pycache__/
+*.pyc
+
+# Server log from local runs
+llm/serve.log
+
+# Byte-for-byte copy of llm/trained-adapter/adapter_model.safetensors (same seed, same result)
+llm/run-traced/adapter_model.safetensors
+
+.DS_Store

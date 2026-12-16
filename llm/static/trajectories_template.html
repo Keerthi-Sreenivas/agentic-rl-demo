@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Training trajectories · GRPO on Qwen2.5-0.5B</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#212121;--panel:#1a1a1a;--bubble:#303030;--line:#353535;--t:#ececec;--mute:#a3a3a3;--p:#9046FF;--p2:#A770FF;--c:#7BD9E8;--mono:ui-monospace,'SF Mono',Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--t);font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;font-size:14px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.wrap{max-width:1480px;margin:0 auto;padding:22px 26px 40px}
+header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:16px;gap:20px}
+h1{font-size:22px;font-weight:600}
+.sub{color:var(--mute);font-size:13px;margin-top:4px;line-height:1.5}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+h2{font-size:14px;font-weight:600;margin-bottom:4px}
+.hint{color:var(--mute);font-size:12.5px;line-height:1.5}
+.num{font-family:var(--mono);color:var(--c)}
+.layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px;min-width:0}
+
+/* controls */
+.controls{display:flex;align-items:center;gap:12px;margin-top:10px}
+.controls input{flex:1;accent-color:var(--p)}
+.btn{border:1px solid var(--p);border-radius:999px;padding:6px 14px;font-size:13px;transition:background-color .15s ease,transform .1s ease;white-space:nowrap}
+.btn:active{transform:scale(.96)}
+.btn.solid{background:var(--p);color:#fff}
+.stepbig{font-family:var(--mono);font-size:13px;color:var(--mute);min-width:118px;text-align:right}
+.stepbig b{color:var(--t);font-size:16px}
+@media (hover:hover){.btn:hover{background:rgba(144,70,255,.2)}.btn.solid:hover{background:#7d35ea}}
+
+/* chart */
+.chart{width:100%;height:220px;display:block;cursor:pointer}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:4px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.legend i.bar{height:10px;width:10px;border-radius:2px}
+
+/* stats row */
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px 0 4px}
+.stat{background:#141414;border-radius:10px;padding:9px 11px}
+.stat .v{font-family:var(--mono);color:var(--c);font-size:18px}
+.stat .k{font-size:11.5px;color:var(--mute);margin-top:2px}
+
+/* grid */
+.grp{display:grid;grid-template-columns:180px 1fr 118px;gap:12px;align-items:center;padding:7px 0;border-top:1px solid #262626}
+.grp:first-of-type{border-top:0}
+.qtext{font-family:var(--mono);font-size:12.5px;line-height:1.4}
+.tag{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;border:1px solid var(--line);color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin-top:3px}
+.tag.hard{border-color:var(--p);color:var(--p2)}
+.cells{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.cell{position:relative;height:52px;border-radius:9px;border:1px solid #333;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .1s ease,border-color .15s ease;font-family:var(--mono);font-size:12px}
+.cell:active{transform:scale(.95)}
+.cell .calls{font-size:10px;color:var(--mute)}
+.cell.right{background:rgba(123,217,232,.16);border-color:rgba(123,217,232,.45);color:var(--c)}
+.cell.right.top{background:rgba(123,217,232,.3)}
+.cell.wrong{background:#262626;color:#bdbdbd}
+.cell.sel{outline:2px solid var(--p);outline-offset:2px}
+.cell .adv{position:absolute;left:6px;right:6px;bottom:3px;height:3px}
+.cell .adv span{position:absolute;top:0;height:3px;border-radius:2px}
+.gmeta{font-size:12px;line-height:1.5}
+.chip{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px}
+.chip.on{background:rgba(144,70,255,.2);color:var(--p2)}
+.chip.off{background:#2a2a2a;color:var(--mute)}
+@media (hover:hover){.cell:hover{border-color:var(--p2)}}
+
+/* detail */
+.detail{position:sticky;top:16px}
+.convo{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.u{align-self:flex-end;background:var(--bubble);padding:8px 14px;border-radius:18px;max-width:85%}
+.turnlab{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.07em}
+.a{line-height:1.6;white-space:pre-wrap;word-wrap:break-word}
+.tool{display:inline-flex;gap:8px;font-family:var(--mono);font-size:12.5px;padding:4px 10px;border-radius:8px;border:1px solid var(--p);color:var(--p2);background:rgba(144,70,255,.08);white-space:normal}
+.tool .res{color:var(--c)}
+.final{display:inline-flex;font-family:var(--mono);font-size:12.5px;padding:3px 9px;border-radius:8px;border:1px solid var(--c);color:var(--c)}
+.score{background:#141414;border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.9}
+.score .row{display:flex;justify-content:space-between}
+.score .row span:last-child{font-family:var(--mono)}
+.score .tot{border-top:1px solid #333;margin-top:4px;padding-top:4px;font-weight:600}
+.verdict{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.5}
+.verdict.up{background:rgba(144,70,255,.16);color:#e2d4ff}
+.verdict.down{background:#262626;color:#cfcfcf}
+.verdict.flat{background:#262626;color:var(--mute)}
+
+/* probes */
+.probes{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:10px}
+.probe{background:#141414;border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.probe .q{font-family:var(--mono);font-size:12.5px}
+.probe .a{font-size:13px}
+.badge{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:999px;background:#2a2a2a;color:#cfcfcf;margin-right:4px}
+.badge.ok{background:rgba(123,217,232,.14);color:var(--c)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Training trajectories</h1>
+      <div class="sub">Qwen2.5-0.5B-Instruct learning with GRPO on this laptop. Every step: 8 questions, 8 tries each = 64 episodes.
+        Score per try: +1 for a right number inside &lt;answer&gt; tags, −0.1 per calculator call.</div>
+    </div>
+    <div class="sub" id="totals" style="text-align:right"></div>
+  </header>
+
+  <div class="layout">
+    <div class="col">
+      <div class="panel">
+        <h2>Learning curve</h2>
+        <div class="hint">Click the chart or drag the slider to pick a training step. Grey bars: how many of the 8 groups had different scores, which is the only time GRPO learns anything.</div>
+        <svg class="chart" id="chart" viewBox="0 0 900 220"></svg>
+        <div class="legend">
+          <span><i style="background:#7BD9E8"></i>tries that were right</span>
+          <span><i style="background:#A770FF"></i>tries that used the &lt;answer&gt; format</span>
+          <span><i style="background:#9046FF;opacity:.5;height:2px;border-top:1px dashed #9046FF"></i>avg score (−0.3 to +1)</span>
+          <span><i class="bar" style="background:#3a3a3a"></i>groups with something to learn</span>
+        </div>
+        <div class="controls">
+          <button class="btn" id="prev">◀</button>
+          <input type="range" id="step" min="0" value="0">
+          <button class="btn" id="next">▶</button>
+          <button class="btn solid" id="play">Play</button>
+          <div class="stepbig" id="stepLab"></div>
+        </div>
+        <div class="stats" id="stats"></div>
+      </div>
+
+      <div class="panel">
+        <h2 id="gridTitle">Step 1 · 8 questions × 8 tries</h2>
+        <div class="hint">Each square is one try (one trajectory). Cyan = right answer. The number is its score, 🧮 counts calculator calls, and the thin bar underneath shows whether it scored above (purple) or below (grey) its group's average. Click a square to read it.</div>
+        <div id="grid" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="panel detail" id="detail"></div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-top:16px">
+    <h2>The same 4 questions, asked after every step</h2>
+    <div class="hint">After each update we ask four fixed questions with randomness off, so you can watch one answer change as training goes on. Step 0 is the model as downloaded.</div>
+    <div class="probes" id="probes"></div>
+  </div>
+</div>
+
+<script>
+const DATA=/*DATA*/null;
+const $=id=>document.getElementById(id);
+const steps=DATA.steps,N=steps.length;
+const S={step:Math.min(1,N),g:0,t:0,timer:null};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmt=x=>(x>=0?'+':'')+x.toFixed(2);
+const pc=x=>Math.round(x*100)+'%';
+function renderText(raw){
+  let h=esc(raw);
+  h=h.replace(/&lt;calc&gt;([\s\S]*?)(&lt;\/calc&gt;|$)/g,(_,e)=>`<span class="tool">🧮 calculator(${e.trim().replace(/&lt;/g,"‹").replace(/&gt;/g,"›")})</span>`);
+  h=h.replace(/&lt;answer&gt;([\s\S]*?)(&lt;\/answer&gt;|$)/g,(_,a)=>`<span class="final">final answer: ${a.trim()}</span>`);
+  return h.trim()||'<span class="hint">(empty)</span>';
+}
+function convoHTML(ep){
+  let h=`<div class="u">${esc(ep.q)}</div>`,turn=0;
+  ep.messages.forEach(m=>{
+    if(m.role==='assistant'){turn++;h+=`<div class="turnlab">model · turn ${turn}</div><div class="a">${renderText(m.content)}</div>`}
+    else h+=`<div><span class="tool">→ calculator says <span class="res">${esc(m.content)}</span></span></div>`;
+  });
+  return h;
+}
+
+/* ---------- totals ---------- */
+const totalEps=steps.reduce((s,x)=>s+x.groups.reduce((a,g)=>a+g.tries.length,0),0);
+const totalSecs=steps.reduce((s,x)=>s+x.secs,0);
+$('totals').innerHTML=`<span class="num">${N}</span> steps · <span class="num">${totalEps.toLocaleString()}</span> trajectories · <span class="num">${Math.round(totalSecs/60)}</span> min on the Apple GPU`;
+
+/* ---------- chart ---------- */
+function drawChart(){
+  const W=900,H=220,L=40,R=10,T=10,B=26,x=i=>L+(i-0.5)/N*(W-L-R),y=v=>T+(1-v)*(H-T-B),bw=(W-L-R)/N*0.55;
+  let s='';
+  [0,.25,.5,.75,1].forEach(v=>s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#2a2a2a"/><text x="${L-7}" y="${y(v)+4}" fill="#8a8a8a" font-size="10.5" font-family="ui-monospace,Menlo" text-anchor="end">${v*100}%</text>`);
+  steps.forEach((st,i)=>{const v=st.useful_groups/8;s+=`<rect x="${x(i+1)-bw/2}" y="${y(v*0.35)}" width="${bw}" height="${y(0)-y(v*0.35)}" fill="#3a3a3a" rx="2"/>`});
+  [1,10,20,30,40].filter(i=>i<=N).forEach(i=>s+=`<text x="${x(i)}" y="${H-8}" fill="#8a8a8a" font-size="10.5" font-family="ui-monospace,Menlo" text-anchor="middle">step ${i}</text>`);
+  const right=st=>{let r=0,n=0;st.groups.forEach(g=>g.tries.forEach(t=>{r+=t.correct;n++}));return r/n};
+  const line=(f,col,extra='')=>`<polyline fill="none" stroke="${col}" stroke-width="2.4" ${extra} points="${steps.map((st,i)=>x(i+1)+','+y(f(st))).join(' ')}"/>`;
+  s+=line(st=>(st.reward+0.3)/1.3,'#9046FF','stroke-dasharray="5 4" opacity=".75"');
+  s+=line(st=>st.answer_tag,'#A770FF');
+  s+=line(right,'#7BD9E8');
+  if(S.step>0)s+=`<line x1="${x(S.step)}" x2="${x(S.step)}" y1="${T}" y2="${y(0)}" stroke="#ececec" stroke-width="1" opacity=".5"/>`+
+    `<circle cx="${x(S.step)}" cy="${y(right(steps[S.step-1]))}" r="4.5" fill="#7BD9E8"/>`;
+  $('chart').innerHTML=s;
+}
+$('chart').addEventListener('click',e=>{const r=$('chart').getBoundingClientRect(),px=(e.clientX-r.left)/r.width*900;
+  const i=Math.round((px-40)/(850)*N+0.5);setStep(Math.max(1,Math.min(N,i)))});
+
+/* ---------- step view ---------- */
+function drawStats(){
+  if(S.step===0){$('stats').innerHTML='';return}
+  const st=steps[S.step-1];
+  const box=(v,k)=>`<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`;
+  $('stats').innerHTML=box(fmt(st.reward),'avg score')+box(pc(st.right_easy),'right · easy')+box(pc(st.right_hard),'right · hard')+
+    box(pc(st.answer_tag),'used &lt;answer&gt;')+box(`${st.useful_groups}/8`,'groups to learn from');
+}
+function drawGrid(){
+  if(S.step===0){$('gridTitle').textContent='Before training';$('grid').innerHTML='<div class="hint" style="padding:20px 0">No practice yet. Move to step 1 to see the first 64 tries.</div>';return}
+  const st=steps[S.step-1];
+  $('gridTitle').textContent=`Step ${S.step} · 8 questions × 8 tries`;
+  $('grid').innerHTML=st.groups.map((g,gi)=>{
+    const q=g.tries[0];
+    const cells=g.tries.map((t,ti)=>{const a=t.advantage||0,w=Math.min(Math.abs(a),2)/2*50;
+      return `<button class="cell ${t.correct?'right':'wrong'} ${t.reward>=0.9?'top':''} ${gi===S.g&&ti===S.t?'sel':''}" data-g="${gi}" data-t="${ti}" title="try ${ti+1}">
+        <span>${fmt(t.reward)}</span><span class="calls">${t.tool_calls?'🧮'.repeat(Math.min(t.tool_calls,3)):'no calc'}</span>
+        <span class="adv">${a?`<span style="${a>0?'left:50%;background:#9046FF':'right:50%;background:#6b6b6b'};width:${w}%"></span>`:''}</span></button>`}).join('');
+    return `<div class="grp"><div><div class="qtext">${esc(q.q.replace('What is ','').replace('?',''))}</div><span class="tag ${q.difficulty==='hard'?'hard':''}">${q.difficulty}</span></div>
+      <div class="cells">${cells}</div>
+      <div class="gmeta">avg <span class="num">${fmt(g.mean)}</span><br>${g.signal?'<span class="chip on">learned from</span>':'<span class="chip off">all tied · skipped</span>'}</div></div>`}).join('');
+  $('grid').querySelectorAll('.cell').forEach(c=>c.onclick=()=>{S.g=+c.dataset.g;S.t=+c.dataset.t;drawGrid();drawDetail()});
+}
+function drawDetail(){
+  if(S.step===0){$('detail').innerHTML='<h2>One trajectory</h2><div class="hint">Pick a training step to read individual tries.</div>';return}
+  const g=steps[S.step-1].groups[S.g],t=g.tries[S.t];
+  const a=t.advantage||0;
+  let verdict;
+  if(!g.signal)verdict=`<div class="verdict flat">All 8 tries at this question scored the same (${fmt(g.mean)}), so none is better than average. GRPO skips this group: <b>nothing changes</b>.</div>`;
+  else if(a>0)verdict=`<div class="verdict up">Scored <b>${fmt(t.reward)}</b>, above the group average of ${fmt(g.mean)}. Advantage <b>${fmt(a)}</b>, so GRPO makes the words in this trajectory <b>more likely</b> next time.</div>`;
+  else verdict=`<div class="verdict down">Scored <b>${fmt(t.reward)}</b>, below the group average of ${fmt(g.mean)}. Advantage <b>${fmt(a)}</b>, so GRPO makes the words in this trajectory <b>less likely</b> next time.</div>`;
+  const rightPts=t.correct?1:0;
+  $('detail').innerHTML=`<h2>Step ${S.step} · question ${S.g+1} · try ${S.t+1} of 8</h2>
+    <div class="hint">The real answer is <span class="num">${t.truth.toLocaleString()}</span>.</div>
+    <div class="convo">${convoHTML(t)}</div>
+    <div class="score">
+      <div class="row"><span>${t.correct?'Right number inside &lt;answer&gt;':t.final===null?'No &lt;answer&gt; tag, so it counts as no answer':'Wrong number inside &lt;answer&gt;'}</span><span>${rightPts?'+1.00':'+0.00'}</span></div>
+      <div class="row"><span>${t.tool_calls} calculator call${t.tool_calls===1?'':'s'} × −0.10</span><span>${(-0.1*t.tool_calls).toFixed(2)}</span></div>
+      <div class="row tot"><span>Score</span><span>${fmt(t.reward)}</span></div>
+    </div>${verdict}
+    <div class="controls" style="margin-top:12px"><button class="btn" id="dPrev">◀ previous try</button><button class="btn" id="dNext">next try ▶</button></div>`;
+  $('dPrev').onclick=()=>{if(S.t>0)S.t--;else if(S.g>0){S.g--;S.t=7}drawGrid();drawDetail()};
+  $('dNext').onclick=()=>{if(S.t<7)S.t++;else if(S.g<7){S.g++;S.t=0}drawGrid();drawDetail()};
+}
+function drawProbes(){
+  const list=S.step===0?DATA.before:steps[S.step-1].probes;
+  $('probes').innerHTML=list.map(p=>`<div class="probe"><div class="q">${esc(p.q)} <span class="tag ${p.difficulty==='hard'?'hard':''}">${p.difficulty}</span></div>
+    <div class="a">${p.messages.map(m=>m.role==='assistant'?renderText(m.content):`<span class="tool">→ <span class="res">${esc(m.content)}</span></span>`).join('<br>')}</div>
+    <div>${p.correct?'<span class="badge ok">✓ right, in the answer format</span>':'<span class="badge">✗ no right answer in the format</span>'}<span class="badge">score ${fmt(p.reward)}</span></div></div>`).join('');
+}
+function setStep(i){S.step=i;$('step').value=i;$('stepLab').innerHTML=i===0?'<b>before</b> training':`step <b>${i}</b> / ${N}`;drawChart();drawStats();drawGrid();drawDetail();drawProbes()}
+$('step').max=N;$('step').oninput=()=>setStep(+$('step').value);
+$('prev').onclick=()=>setStep(Math.max(0,S.step-1));$('next').onclick=()=>setStep(Math.min(N,S.step+1));
+$('play').onclick=()=>{if(S.timer){clearInterval(S.timer);S.timer=null;$('play').textContent='Play';return}
+  if(S.step>=N)setStep(0);$('play').textContent='Pause';
+  S.timer=setInterval(()=>{if(S.step>=N){clearInterval(S.timer);S.timer=null;$('play').textContent='Play';return}setStep(S.step+1)},900)};
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')setStep(Math.min(N,S.step+1));if(e.key==='ArrowLeft')setStep(Math.max(0,S.step-1))});
+setStep(S.step);
+</script>
+</body>
+</html>

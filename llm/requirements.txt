@@ -1,0 +1,5 @@
+# Versions used for the results in this repo (Python 3.12, Apple M5 Pro, PyTorch MPS)
+torch==2.15.0
+transformers==5.27.1
+peft==0.22.0
+accelerate

@@ -1,0 +1,47 @@
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 5258.97it/s]
+trainable params: 8,798,208 || all params: 502,830,976 || trainable%: 1.7497
+step   1  reward -0.07  right easy 6% hard 0%  calc/q easy 1.00 hard 0.97  <answer> 6%  groups with signal 3/8  21.2s
+step   2  reward +0.45  right easy 65% hard 33%  calc/q easy 1.00 hard 0.46  <answer> 73%  groups with signal 7/8  25.2s
+step   3  reward +0.68  right easy 98% hard 42%  calc/q easy 1.02 hard 0.54  <answer> 94%  groups with signal 5/8  23.9s
+step   4  reward +0.72  right easy 97% hard 66%  calc/q easy 1.00 hard 0.75  <answer> 97%  groups with signal 5/8  21.9s
+step   5  reward +0.81  right easy 91% hard 91%  calc/q easy 0.91 hard 1.00  <answer> 95%  groups with signal 6/8  38.2s
+step   6  reward +0.82  right easy 91% hard 88%  calc/q easy 0.88 hard 0.88  <answer> 92%  groups with signal 6/8  29.8s
+step   7  reward +0.79  right easy 83% hard 92%  calc/q easy 0.96 hard 0.97  <answer> 94%  groups with signal 5/8  34.0s
+step   8  reward +0.87  right easy 100% hard 95%  calc/q easy 1.00 hard 0.95  <answer> 97%  groups with signal 2/8  17.8s
+step   9  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  9.3s
+step  10  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  7.7s
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+  saved run-traced/
+step  11  reward +0.88  right easy 100% hard 98%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 1/8  10.7s
+step  12  reward +0.88  right easy 98% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 98%  groups with signal 1/8  10.5s
+step  13  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  7.6s
+step  14  reward +0.87  right easy 98% hard 96%  calc/q easy 1.00 hard 0.96  <answer> 97%  groups with signal 2/8  14.6s
+step  15  reward +0.89  right easy 100% hard 97%  calc/q easy 1.00 hard 0.97  <answer> 98%  groups with signal 1/8  13.3s
+step  16  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  8.5s
+step  17  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  9.0s
+step  18  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.03  <answer> 100%  groups with signal 1/8  24.3s
+step  19  reward +0.86  right easy 98% hard 92%  calc/q easy 0.97 hard 0.96  <answer> 97%  groups with signal 3/8  87.2s
+step  20  reward +0.89  right easy 96% hard 100%  calc/q easy 0.96 hard 1.00  <answer> 98%  groups with signal 1/8  17.3s
+  saved run-traced/
+step  21  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  13.5s
+step  22  reward +0.89  right easy 100% hard 98%  calc/q easy 1.00 hard 0.97  <answer> 98%  groups with signal 1/8  37.0s
+step  23  reward +0.89  right easy 100% hard 97%  calc/q easy 1.00 hard 0.97  <answer> 98%  groups with signal 1/8  22.6s
+step  24  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  10.6s
+step  25  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  10.6s
+step  26  reward +0.89  right easy 97% hard 100%  calc/q easy 0.97 hard 1.00  <answer> 98%  groups with signal 1/8  16.4s
+step  27  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  10.1s
+step  28  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  11.4s
+step  29  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  11.2s
+step  30  reward +0.87  right easy 96% hard 100%  calc/q easy 0.96 hard 1.00  <answer> 97%  groups with signal 2/8  21.8s
+  saved run-traced/
+step  31  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  12.1s
+step  32  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  11.6s
+step  33  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  12.3s
+step  34  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  12.0s
+step  35  reward +0.88  right easy 96% hard 100%  calc/q easy 1.04 hard 1.00  <answer> 98%  groups with signal 1/8  30.4s
+step  36  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  14.2s
+step  37  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  14.2s
+step  38  reward +0.89  right easy 98% hard 100%  calc/q easy 0.97 hard 1.00  <answer> 98%  groups with signal 1/8  72.7s
+step  39  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  15.5s
+step  40  reward +0.90  right easy 100% hard 100%  calc/q easy 1.00 hard 1.00  <answer> 100%  groups with signal 0/8  13.2s
+  saved run-traced/

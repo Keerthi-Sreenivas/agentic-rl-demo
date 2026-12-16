@@ -1,0 +1,30 @@
+{
+ "untrained": {
+  "easy": {
+   "right": 0.0,
+   "calc_per_q": 1.0,
+   "used_answer_tag": 0.0,
+   "reward": -0.1
+  },
+  "hard": {
+   "right": 0.0,
+   "calc_per_q": 1.0,
+   "used_answer_tag": 0.0,
+   "reward": -0.1
+  }
+ },
+ "trained": {
+  "easy": {
+   "right": 1.0,
+   "calc_per_q": 1.0,
+   "used_answer_tag": 1.0,
+   "reward": 0.9
+  },
+  "hard": {
+   "right": 1.0,
+   "calc_per_q": 1.0,
+   "used_answer_tag": 1.0,
+   "reward": 0.9
+  }
+ }
+}

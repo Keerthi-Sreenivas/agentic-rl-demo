@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agentic RL Chat · trained vs untrained</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--bg:#212121;--side:#171717;--bubble:#303030;--line:#3a3a3a;--t:#ececec;--mute:#a3a3a3;--p:#9046FF;--p2:#A770FF;--c:#7BD9E8;--ok:#7BD9E8;--bad:#a3a3a3;
+  --mono:ui-monospace,'SF Mono',Menlo,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--t);font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;font-size:15px}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.app{display:grid;grid-template-columns:268px 1fr;height:100vh}
+
+/* sidebar */
+.side{background:var(--side);display:flex;flex-direction:column;padding:12px;gap:14px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px;font-weight:600}
+.brand .logo{width:28px;height:28px;border-radius:8px;background:var(--p);display:grid;place-items:center;font-size:15px}
+.newchat{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);transition:background-color .15s ease,transform .1s ease}
+.newchat:active{transform:scale(.97)}
+.label{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;padding:0 8px;margin-bottom:6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:#0f0f0f;border-radius:10px;padding:3px;gap:3px}
+.seg button{padding:7px 4px;border-radius:8px;font-size:12.5px;color:var(--mute);transition:background-color .15s ease,color .15s ease}
+.seg button.on{background:var(--bubble);color:var(--t)}
+.sugg{display:flex;flex-direction:column;gap:2px}
+.sugg button{text-align:left;padding:8px 10px;border-radius:8px;font-size:13.5px;color:#d4d4d4;transition:background-color .15s ease}
+.range{padding:0 8px}
+.range input{width:100%;accent-color:var(--p)}
+.range .row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin-bottom:4px}
+.range .row span{font-family:var(--mono);color:var(--c)}
+.card{border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12.5px;line-height:1.55;color:#cfcfcf}
+.card b{color:var(--t)}
+.card .num{font-family:var(--mono);color:var(--c)}
+.card table{width:100%;border-collapse:collapse;margin-top:6px;font-size:12px}
+.card td,.card th{padding:3px 2px;text-align:left}
+.card th{color:var(--mute);font-weight:500}
+@media (hover:hover){.newchat:hover,.sugg button:hover{background:#262626}.seg button:not(.on):hover{color:var(--t)}}
+
+/* main */
+.main{display:flex;flex-direction:column;min-width:0}
+.top{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;border-bottom:1px solid #2a2a2a}
+.top .title{font-weight:600}
+.top .sub{font-size:12.5px;color:var(--mute)}
+.scroll{flex:1;overflow:auto}
+.thread{max-width:1120px;margin:0 auto;padding:28px 24px 40px;display:flex;flex-direction:column;gap:26px}
+.thread.single{max-width:780px}
+.empty{margin:12vh auto 0;text-align:center;max-width:640px}
+.empty h1{font-size:30px;font-weight:600;margin-bottom:10px}
+.empty p{color:var(--mute);line-height:1.6}
+.starters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:26px;text-align:left}
+.starters button{border:1px solid var(--line);border-radius:14px;padding:14px;transition:background-color .15s ease,transform .1s ease}
+.starters button:active{transform:scale(.98)}
+.starters b{display:block;font-weight:500;margin-bottom:3px}
+.starters span{font-size:13px;color:var(--mute)}
+@media (hover:hover){.starters button:hover{background:#2a2a2a}}
+
+.user{align-self:flex-end;background:var(--bubble);padding:10px 16px;border-radius:20px;max-width:70%;white-space:pre-wrap;line-height:1.5}
+.answers{display:grid;gap:16px}
+.answers.two{grid-template-columns:1fr 1fr}
+.ans{border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.single .ans{border:0;padding:0}
+.ans .who{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+.ans .who i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.ans .who .tagx{font-weight:400;color:var(--mute);font-size:12px}
+.ans .body{line-height:1.6;white-space:pre-wrap;word-wrap:break-word;min-height:22px}
+.ans .wait{color:var(--mute);font-size:13.5px;display:flex;align-items:center;gap:8px}
+.dot3 span{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mute);margin-right:3px;animation:b 1s infinite}
+.dot3 span:nth-child(2){animation-delay:.15s}.dot3 span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.tool{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12.5px;padding:5px 10px;border-radius:8px;border:1px solid var(--p);color:var(--p2);background:rgba(144,70,255,.08);white-space:normal}
+.tool .res{color:var(--c)}
+.final{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:13px;padding:4px 10px;border-radius:8px;border:1px solid var(--c);color:var(--c)}
+.badges{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+.badge{padding:3px 9px;border-radius:999px;background:#2a2a2a;color:#d4d4d4}
+.badge.ok{background:rgba(123,217,232,.13);color:var(--ok)}
+.badge.no{background:#2a2a2a;color:var(--bad)}
+.badge.p{background:rgba(144,70,255,.16);color:var(--p2)}
+.rawbtn{font-size:12px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;align-self:flex-start}
+.raw{font-family:var(--mono);font-size:12px;background:#171717;border-radius:10px;padding:10px;white-space:pre-wrap;color:#bdbdbd;display:none}
+.raw.on{display:block}
+
+/* composer */
+.composer{padding:10px 24px 18px}
+.box{max-width:820px;margin:0 auto;background:var(--bubble);border-radius:26px;display:flex;align-items:flex-end;padding:8px 8px 8px 18px;gap:8px}
+.box textarea{flex:1;background:none;border:0;color:var(--t);font:inherit;resize:none;outline:none;max-height:180px;padding:8px 0;line-height:1.5}
+.send{width:36px;height:36px;border-radius:50%;background:var(--t);color:#111;display:grid;place-items:center;transition:transform .1s ease,opacity .15s ease}
+.send:active{transform:scale(.94)}
+.send:disabled{opacity:.3;cursor:default}
+.foot{text-align:center;font-size:11.5px;color:var(--mute);margin-top:8px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">🧮</div>Agentic RL Chat</div>
+    <button class="newchat" id="newChat">✎&nbsp; New chat</button>
+    <div>
+      <div class="label">Who answers</div>
+      <div class="seg" id="mode">
+        <button data-m="both" class="on">Both</button><button data-m="untrained">Untrained</button><button data-m="trained">Trained</button>
+      </div>
+    </div>
+    <div class="range">
+      <div class="row">Randomness <span id="tempV">0.0</span></div>
+      <input type="range" id="temp" min="0" max="1.2" step="0.1" value="0">
+      <div style="font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4">0 = same answer every time. Higher = it samples, like during training.</div>
+    </div>
+    <div>
+      <div class="label">Try these</div>
+      <div class="sugg" id="sugg"></div>
+    </div>
+    <a class="newchat" href="/trajectories" target="_blank" style="text-decoration:none">📈&nbsp; Training trajectories</a>
+    <div class="card" id="infoCard">Loading model info…</div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div><div class="title">Qwen2.5-0.5B-Instruct</div><div class="sub" id="topSub">untrained vs trained with GRPO, both running on this laptop</div></div>
+      <div class="sub" id="device"></div>
+    </div>
+    <div class="scroll" id="scroll">
+      <div class="thread" id="thread"></div>
+    </div>
+    <div class="composer">
+      <div class="box">
+        <textarea id="input" rows="1" placeholder="Ask a math question, e.g. What is 347 * 829?"></textarea>
+        <button class="send" id="send" aria-label="Send">↑</button>
+      </div>
+      <div class="foot">Both models have the same calculator tool. Only the trained one was rewarded for using it well.</div>
+    </div>
+  </main>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const COLORS={untrained:'#a3a3a3',trained:'#9046FF'};
+const NAMES={untrained:'Untrained',trained:'Trained with GRPO'};
+const SUGG=['What is 347 * 829?','What is 6 + 7?','What is 912 * 455?','What is 3 + 5?','What is 58 * 4?','What is 1234 * 5678?','Tell me a fun fact about calculators.'];
+const STARTERS=[['What is 347 * 829?','Hard: needs the calculator'],['What is 6 + 7?','Easy: no calculator needed'],['What is 1234 * 5678?','Bigger than anything in training'],['Tell me a fun fact about calculators.','Not math at all']];
+const S={mode:'both',hist:{untrained:[],trained:[]},busy:0,hasAdapter:true};
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function renderText(raw){
+  let h=esc(raw);
+  h=h.replace(/&lt;calc&gt;([\s\S]*?)(&lt;\/calc&gt;|$)/g,(_,e)=>`<span class="tool">🧮 calculator(${e.trim().replace(/&lt;/g,"‹").replace(/&gt;/g,"›")})</span>`);
+  h=h.replace(/&lt;answer&gt;([\s\S]*?)(&lt;\/answer&gt;|$)/g,(_,a)=>`<span class="final">final answer: ${a.trim()}</span>`);
+  return h.trim();
+}
+
+/* ---------- sidebar ---------- */
+SUGG.forEach(q=>{const b=document.createElement('button');b.textContent=q;b.onclick=()=>send(q);$('sugg').appendChild(b)});
+document.querySelectorAll('#mode button').forEach(b=>b.onclick=()=>{
+  if(b.dataset.m!=='untrained'&&!S.hasAdapter)return;
+  S.mode=b.dataset.m;document.querySelectorAll('#mode button').forEach(x=>x.classList.toggle('on',x===b));
+  $('thread').classList.toggle('single',S.mode!=='both')});
+$('temp').oninput=()=>$('tempV').textContent=(+$('temp').value).toFixed(1);
+$('newChat').onclick=()=>{S.hist={untrained:[],trained:[]};showEmpty()};
+
+async function loadInfo(){
+  try{
+    const r=await fetch('/api/info'),j=await r.json();S.hasAdapter=j.has_adapter;
+    $('device').textContent='running on '+(j.device.startsWith('mps')?'Apple GPU (MPS)':j.device);
+    let h=`<b>What's running</b><br>${j.model}, 494M parameters, on this laptop.<br>`;
+    if(!j.has_adapter)h+='<br>No trained adapter yet: run <span class="num">train_grpo.py</span> first. Only the untrained model is available.';
+    if(j.training_log&&j.training_log.length){const L=j.training_log,a=L[0],z=L[L.length-1];
+      h+=`<br><b>Training</b>: ${L.length} GRPO steps, ${L.length*64} practice episodes, ${Math.round(L.reduce((s,x)=>s+x.secs,0)/60)} min.<br>Practice reward <span class="num">${a.reward.toFixed(2)}</span> → <span class="num">${z.reward.toFixed(2)}</span>`}
+    if(j.eval){const u=j.eval.untrained,t=j.eval.trained;
+      h+=`<table><tr><th>100 test questions</th><th>untrained</th><th>trained</th></tr>
+      <tr><td>right, easy</td><td class="num">${pc(u.easy.right)}</td><td class="num">${pc(t.easy.right)}</td></tr>
+      <tr><td>right, hard</td><td class="num">${pc(u.hard.right)}</td><td class="num">${pc(t.hard.right)}</td></tr>
+      <tr><td>calc calls, easy</td><td class="num">${u.easy.calc_per_q.toFixed(2)}</td><td class="num">${t.easy.calc_per_q.toFixed(2)}</td></tr>
+      <tr><td>calc calls, hard</td><td class="num">${u.hard.calc_per_q.toFixed(2)}</td><td class="num">${t.hard.calc_per_q.toFixed(2)}</td></tr></table>
+      <div style="margin-top:6px;color:var(--mute)">"right" = a correct number inside &lt;answer&gt; tags, the rule the reward used.</div>`}
+    $('infoCard').innerHTML=h;
+    if(!j.has_adapter){S.mode='untrained';document.querySelectorAll('#mode button').forEach(x=>{x.classList.toggle('on',x.dataset.m==='untrained');if(x.dataset.m!=='untrained')x.disabled=true});$('thread').classList.add('single')}
+  }catch(e){$('infoCard').textContent='Server not reachable. Start it with ./run_chat.sh'}
+}
+const pc=x=>Math.round(x*100)+'%';
+
+/* ---------- thread ---------- */
+function showEmpty(){
+  $('thread').innerHTML=`<div class="empty"><h1>Which one learned to use the calculator?</h1>
+  <p>Ask both versions of the same 0.5B model a question. They have the same calculator. The trained one practised with GRPO: +1 sticker for a right answer, −0.1 for each calculator call.</p>
+  <div class="starters">${STARTERS.map(([q,s])=>`<button data-q="${esc(q)}"><b>${esc(q)}</b><span>${s}</span></button>`).join('')}</div></div>`;
+  $('thread').querySelectorAll('.starters button').forEach(b=>b.onclick=()=>send(b.dataset.q));
+}
+function scrollDown(){const s=$('scroll');s.scrollTop=s.scrollHeight}
+
+function makePanel(which){
+  const el=document.createElement('div');el.className='ans';
+  el.innerHTML=`<div class="who"><i style="background:${COLORS[which]}"></i>${NAMES[which]}<span class="tagx">${which==='trained'?'Qwen 0.5B + GRPO adapter':'Qwen 0.5B as downloaded'}</span></div>
+    <div class="body"><span class="wait"><span class="dot3"><span></span><span></span><span></span></span><span class="wt">thinking</span></span></div>
+    <div class="badges"></div><button class="rawbtn" style="display:none">show raw text</button><div class="raw"></div>`;
+  return el;
+}
+
+async function runModel(which,panel){
+  const body=panel.querySelector('.body'),badges=panel.querySelector('.badges'),rawEl=panel.querySelector('.raw'),rawBtn=panel.querySelector('.rawbtn');
+  let parts=[],cur=null,raw='';
+  const paint=()=>{body.innerHTML=parts.map(p=>p.t==='text'?renderText(p.s):`<span class="tool">→ <span class="res">${esc(p.s)}</span></span>`).filter(Boolean).join('\n')||'<span class="wait">…</span>';scrollDown()};
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:which,messages:S.hist[which],temperature:+$('temp').value})});
+    if(!r.ok)throw new Error(await r.text());
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+    body.querySelector('.wt').textContent='waiting for the GPU';
+    for(;;){const {value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+      let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i);buf=buf.slice(i+1);if(!line)continue;const ev=JSON.parse(line);
+        if(ev.type==='turn'){cur={t:'text',s:''};parts.push(cur);if(ev.turn>1)raw+='\n';paint()}
+        else if(ev.type==='token'){cur.s+=ev.text;raw+=ev.text;paint()}
+        else if(ev.type==='tool'){parts.push({t:'tool',s:ev.result});raw+=`\n[tool result] ${ev.result}`;paint()}
+        else if(ev.type==='done'){
+          const b=[];
+          if(ev.truth!==undefined){
+            b.push(ev.correct?'<span class="badge ok">✓ right, in the answer format</span>':ev.right_number?'<span class="badge">≈ right number, but outside the answer format</span>':'<span class="badge no">✗ wrong or missing</span>');
+            b.push(`<span class="badge p">stickers ${ev.reward>=0?'+':''}${ev.reward.toFixed(2)}</span>`);
+          }
+          b.push(`<span class="badge">🧮 ${ev.tool_calls} calculator call${ev.tool_calls===1?'':'s'}</span>`);
+          b.push(`<span class="badge">${ev.secs}s</span>`);
+          badges.innerHTML=b.join('');
+          S.hist[which].push({role:'assistant',content:ev.history_text});
+        }}}
+  }catch(e){body.innerHTML=`<span class="wait">Error: ${esc(String(e.message||e))}</span>`}
+  rawEl.textContent=raw;rawBtn.style.display='';rawBtn.onclick=()=>{rawEl.classList.toggle('on');rawBtn.textContent=rawEl.classList.contains('on')?'hide raw text':'show raw text'};
+}
+
+async function send(text){
+  text=(text||$('input').value).trim();if(!text||S.busy)return;
+  $('input').value='';autosize();
+  if($('thread').querySelector('.empty'))$('thread').innerHTML='';
+  const u=document.createElement('div');u.className='user';u.textContent=text;$('thread').appendChild(u);
+  const who=S.mode==='both'?['untrained','trained']:[S.mode];
+  const wrap=document.createElement('div');wrap.className='answers'+(who.length===2?' two':'');$('thread').appendChild(wrap);
+  S.busy=1;$('send').disabled=true;
+  const jobs=who.map(w=>{S.hist[w].push({role:'user',content:text});const p=makePanel(w);wrap.appendChild(p);return runModel(w,p)});
+  scrollDown();await Promise.all(jobs);S.busy=0;$('send').disabled=false;$('input').focus();
+}
+function autosize(){const t=$('input');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,180)+'px'}
+$('input').addEventListener('input',autosize);
+$('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+$('send').onclick=()=>send();
+showEmpty();loadInfo().then(()=>{const q=new URLSearchParams(location.search).get('ask');if(q)send(q)});
+</script>
+</body>
+</html>

@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Agentic RL in 30 minutes</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sometype+Mono:wght@400;500&family=Zalando+Sans+Expanded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#000;--panel:#0c0a10;--panel2:#141019;--line:#2a2333;
+  --p:#9046FF;--p2:#A770FF;--t:#EDEDED;--mute:#9b95a5;--c:#7BD9E8;
+  --disp:'Zalando Sans Expanded','Inter',system-ui,sans-serif;
+  --mono:'Sometype Mono',ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);color:var(--t);font-family:Inter,system-ui,-apple-system,sans-serif;overflow:hidden}
+.slide{position:absolute;inset:0;padding:5vh 6vw 12vh;display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateY(10px);transition:opacity .35s ease,transform .35s ease;overflow:auto}
+.slide.on{opacity:1;pointer-events:auto;transform:none}
+.kicker{font-family:var(--mono);color:var(--p2);font-size:13px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
+h1,h2,h3{font-family:var(--disp);font-weight:700;letter-spacing:-.01em}
+h1{font-size:clamp(34px,5vw,66px);line-height:1.06}
+h2{font-size:clamp(24px,2.8vw,38px);line-height:1.12;margin-bottom:8px}
+h3{font-size:17px;margin-bottom:6px}
+.lede{color:var(--mute);font-size:clamp(15px,1.35vw,19px);max-width:66ch;margin-bottom:20px;line-height:1.5}
+.num{color:var(--c);font-family:var(--mono)}
+.mono{font-family:var(--mono)}
+.mute{color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.eli5{border-left:3px solid var(--c);background:var(--panel);padding:12px 16px;border-radius:0 10px 10px 0;font-size:15px;line-height:1.5;max-width:70ch;margin-top:auto}
+.eli5 b{color:var(--c);font-family:var(--mono);font-weight:500;font-size:12px;letter-spacing:.12em;margin-right:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grow{flex:1;min-height:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+.btn{white-space:nowrap;font:inherit;font-size:14px;background:transparent;color:var(--t);border:1px solid var(--p);border-radius:999px;padding:8px 15px;cursor:pointer;transition:background-color .15s ease,transform .1s ease,border-color .15s ease}
+.btn:active{transform:scale(.96)}
+.btn.solid{background:var(--p);color:#fff}
+.btn.ghost{border-color:var(--line);color:var(--mute)}
+.btn.sel{background:var(--p);color:#fff;border-color:var(--p)}
+.btn:disabled{opacity:.35;cursor:default}
+@media (hover:hover){.btn:not(:disabled):hover{background:rgba(144,70,255,.2)}.btn.solid:not(:disabled):hover,.btn.sel:hover{background:#7d35ea}}
+
+.nav{position:fixed;left:0;right:0;bottom:0;height:9vh;min-height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 6vw;border-top:1px solid #16121c;background:#000;z-index:5}
+.dots{display:flex;gap:7px;align-items:center}
+.dots button{width:8px;height:8px;border-radius:4px;border:0;background:#2a2333;cursor:pointer;transition:width .2s ease,background-color .2s ease}
+.dots button.on{background:var(--p);width:24px}
+.count{font-family:var(--mono);font-size:12px;color:var(--mute)}
+
+/* marching ants */
+.ants{stroke-dasharray:6 6;animation:march 1s linear infinite}
+@keyframes march{to{stroke-dashoffset:-12}}
+
+/* title hero */
+.hero{margin-top:auto;margin-bottom:auto}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--p);border-radius:10px;padding:8px 14px;font-family:var(--mono);font-size:14px;color:var(--p2);background:var(--panel)}
+.chip.c{border-color:var(--c);color:var(--c)}
+
+/* story slide */
+.story{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:8px}
+.story .panel{display:flex;flex-direction:column;gap:8px;opacity:.25;transition:opacity .4s ease,border-color .4s ease}
+.story .panel.on{opacity:1;border-color:var(--p)}
+.story .em{font-size:38px;line-height:1}
+.story p{font-size:15px;line-height:1.45;color:var(--t)}
+
+/* compare slide */
+.cmp{display:grid;grid-template-columns:170px 1fr 1fr;gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.cmp>div{padding:11px 14px;border-bottom:1px solid var(--line);font-size:14.5px;line-height:1.4}
+.cmp .hd{font-family:var(--disp);font-size:16px;background:var(--panel2)}
+.cmp .lab{font-family:var(--mono);font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center}
+.cmp .ag{background:rgba(144,70,255,.07)}
+.cmp .rowx{opacity:0;transform:translateY(4px);transition:opacity .35s ease,transform .35s ease}
+.cmp .rowx.on{opacity:1;transform:none}
+
+/* play */
+.qbig{font-family:var(--mono);font-size:clamp(30px,4vw,52px);color:var(--c);margin:8px 0 6px}
+.tag{display:inline-block;font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--mute);letter-spacing:.08em;text-transform:uppercase}
+.tag.hard{border-color:var(--p);color:var(--p2)}
+.log{font-family:var(--mono);font-size:13.5px;line-height:1.7;min-height:120px}
+.log .ok{color:var(--c)}
+.log .bad{color:var(--mute);text-decoration:line-through}
+.stats{display:flex;gap:28px;margin-top:12px}
+.stat .v{font-family:var(--mono);color:var(--c);font-size:24px}
+.stat .k{font-size:12px;color:var(--mute)}
+
+/* loop svg */
+.node rect{fill:var(--panel);stroke:var(--p);stroke-width:1.5;transition:fill .25s ease}
+.node{cursor:pointer}
+.node.hot rect,.node.sel rect{fill:rgba(144,70,255,.3)}
+.node .t1{font-family:var(--disp);font-size:18px;fill:var(--t)}
+.node .t2{font-family:var(--mono);font-size:11px;fill:var(--p2)}
+.edge{stroke:var(--p);stroke-width:2;fill:none;transition:stroke .2s ease,stroke-width .2s ease}
+.edge.hot{stroke:var(--c);stroke-width:3.5}
+.elab{font-family:var(--mono);font-size:12px;fill:var(--mute)}
+
+/* cards */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:150px;cursor:pointer;text-align:left;color:var(--t);font:inherit;display:flex;flex-direction:column;gap:10px;transition:border-color .2s ease,background-color .2s ease}
+.card .plain{font-size:15px;line-height:1.45}
+.card .term{font-family:var(--disp);font-size:20px;color:var(--p2);opacity:0;transform:translateY(4px);transition:opacity .3s ease,transform .3s ease;margin-top:auto}
+.card .term small{display:block;font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:4px}
+.card.open{border-color:var(--p);background:var(--panel2)}
+.card.open .term{opacity:1;transform:none}
+.card .hint{font-family:var(--mono);font-size:11px;color:var(--mute)}
+.card.open .hint{display:none}
+
+/* bars */
+.pbar{display:grid;grid-template-columns:96px 1fr 52px;gap:10px;align-items:center;font-size:13px;margin:6px 0}
+.pbar .track{height:12px;background:#1b1622;border-radius:6px;overflow:hidden}
+.pbar .fill{height:100%;background:var(--p);border-radius:6px;transition:width .35s ease}
+.pbar .fill.c{background:var(--c)}
+.pbar .v{font-family:var(--mono);color:var(--c);text-align:right}
+
+/* reward chart */
+.rb{display:grid;grid-template-columns:230px 1fr;gap:12px;align-items:center;margin:7px 0;font-size:14px}
+.rb .area{position:relative;height:26px}
+.rb .zero{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--mute)}
+.rb .bar{position:absolute;top:3px;height:20px;border:1px solid var(--p);border-radius:4px;transition:left .3s ease,width .3s ease,background-color .3s ease}
+.rb .bar.win{background:var(--p)}
+.rb .val{position:absolute;top:3px;font-family:var(--mono);font-size:13px;color:var(--c);transition:left .3s ease}
+input[type=range]{accent-color:var(--p);width:100%}
+.ctl{margin:10px 0}
+.ctl label{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:4px}
+.ctl label span{font-family:var(--mono);color:var(--c)}
+.switch{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
+.switch input{accent-color:var(--p);width:18px;height:18px}
+
+/* grpo */
+.grow-rows{display:flex;flex-direction:column;gap:6px}
+.gr{display:grid;grid-template-columns:52px 1fr 70px 200px;gap:10px;align-items:center;font-size:13px}
+.gr .acts{display:flex;gap:5px;flex-wrap:wrap}
+.gr .a{font-family:var(--mono);font-size:11px;padding:2px 7px;border-radius:6px;border:1px solid var(--line);color:var(--mute)}
+.gr .a.calc{border-color:var(--p);color:var(--p2)}
+.gr .a.ans.ok{border-color:var(--c);color:var(--c)}
+.gr .advt{position:relative;height:14px;background:#120f17;border-radius:7px}
+.gr .advt .mid{position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--mute)}
+.gr .advt .f{position:absolute;top:0;height:100%;border-radius:7px;transition:all .3s ease}
+.gr .advt .f.pos{background:var(--p)}
+.gr .advt .f.neg{background:#4a4453}
+
+/* trainer */
+.trainer{display:grid;grid-template-columns:250px 1fr 270px;gap:18px;flex:1;min-height:0}
+.chart{width:100%;height:100%;min-height:260px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+
+/* table */
+.xt{width:100%;border-collapse:collapse;font-size:14.5px}
+.xt th{font-family:var(--mono);font-weight:500;font-size:12px;color:var(--mute);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);letter-spacing:.06em;text-transform:uppercase}
+.xt td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}
+.xt code{font-family:var(--mono);color:var(--p2);font-size:13px;white-space:nowrap}
+
+/* map */
+.map{display:grid;grid-template-columns:1fr 70px 1fr;gap:10px 0;align-items:center}
+.map .l,.map .r{border:1px solid var(--line);border-radius:10px;padding:11px 14px;background:var(--panel);font-size:14.5px}
+.map .l{font-family:var(--mono);color:var(--p2);font-size:13.5px}
+.map .r{border-color:var(--p)}
+.map svg{width:70px;height:20px}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+
+<!-- 0 TITLE -->
+<section class="slide" data-title="Title">
+  <div class="kicker">Agentic RL · hands-on · Keerthi &amp; Mimansa</div>
+  <h1>Teach an agent<br>when to use a tool</h1>
+  <p class="lede" style="margin-top:14px">A 30-minute project. The whole thing trains on one laptop in under a second, and every demo in these slides runs live.</p>
+  <div class="hero">
+    <svg viewBox="0 0 900 140" width="100%" style="max-width:900px">
+      <defs><marker id="ah0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9046FF"/></marker></defs>
+      <g font-family="Sometype Mono, monospace" font-size="16">
+        <rect x="10" y="45" width="170" height="50" rx="10" fill="#0c0a10" stroke="#7BD9E8"/><text x="95" y="76" text-anchor="middle" fill="#7BD9E8">347 × 829 ?</text>
+        <rect x="260" y="45" width="140" height="50" rx="10" fill="#0c0a10" stroke="#9046FF"/><text x="330" y="76" text-anchor="middle" fill="#A770FF">agent</text>
+        <rect x="480" y="45" width="160" height="50" rx="10" fill="#0c0a10" stroke="#9046FF"/><text x="560" y="76" text-anchor="middle" fill="#A770FF">calculator</text>
+        <rect x="720" y="45" width="170" height="50" rx="10" fill="#0c0a10" stroke="#7BD9E8"/><text x="805" y="76" text-anchor="middle" fill="#7BD9E8">287,663 ✓</text>
+      </g>
+      <path class="edge ants" d="M182,70 L256,70" marker-end="url(#ah0)"/>
+      <path class="edge ants" d="M402,70 L476,70" marker-end="url(#ah0)"/>
+      <path class="edge ants" d="M642,70 L716,70" marker-end="url(#ah0)"/>
+    </svg>
+  </div>
+</section>
+
+<!-- 1 STORY -->
+<section class="slide" data-title="The story">
+  <div class="kicker">Like I'm five</div>
+  <h2>A kid, some homework, and a calculator</h2>
+  <p class="lede">This whole project is one story. Press <span class="mono">Next part</span> to tell it.</p>
+  <div class="story">
+    <div class="panel"><div class="em">🧒</div><h3>The kid</h3><p>Knows small sums by heart, like 3 + 4. Big ones, like 347 × 829, are mostly wrong guesses.</p></div>
+    <div class="panel"><div class="em">🧮</div><h3>The calculator</h3><p>Always right, but grabbing it takes a moment. Each use costs a tiny bit of the prize.</p></div>
+    <div class="panel"><div class="em">⭐</div><h3>The sticker</h3><p>Right answer: one sticker. Every calculator use takes away a tenth of a sticker.</p></div>
+    <div class="panel"><div class="em">💡</div><h3>What the kid learns</h3><p>Nobody explains the rule. After lots of tries, the kid does small sums in their head and big sums on the calculator.</p></div>
+  </div>
+  <div class="row" style="margin-top:18px"><button class="btn solid" id="storyNext">Next part</button><button class="btn ghost" id="storyReset">Start over</button></div>
+  <div class="eli5"><b>THE BIG IDEA</b>Reinforcement learning (RL) means learning from stickers. You try something, you get a score, you do more of what scored well. Agentic RL is the same, for an AI that uses tools.</div>
+</section>
+
+<!-- 2 COMPARE -->
+<section class="slide" data-title="Regular vs Agentic RL">
+  <div class="kicker">Regular RL vs Agentic RL</div>
+  <h2>Same sticker idea, different student</h2>
+  <p class="lede">Regular RL is a puppy learning tricks from zero. Agentic RL is a kid who can already read and talk, learning how to get homework done with tools.</p>
+  <div class="cmp" id="cmp">
+    <div class="hd"></div><div class="hd">🐶 Regular RL</div><div class="hd ag">🧒 Agentic RL</div>
+  </div>
+  <div class="row" style="margin-top:14px"><button class="btn solid" id="cmpNext">Show next difference</button><button class="btn ghost" id="cmpAll">Show all</button></div>
+  <div class="eli5"><b>WHERE OUR TOY FITS</b>Our demo has the agentic <i>shape</i>: several turns, a tool, one score at the end, GRPO. Its brain is a tiny table, the way regular RL works. In real Agentic RL that table is a large language model (LLM).</div>
+</section>
+
+<!-- 3 PLAY -->
+<section class="slide" data-title="Play the agent">
+  <div class="kicker">Try it yourself</div>
+  <h2>You are the agent</h2>
+  <p class="lede">Your memory is right <span class="num">95%</span> of the time on easy questions and <span class="num">10%</span> on hard ones. The calculator is always right and costs <span class="num">0.10</span> per use. You get up to 4 turns.</p>
+  <div class="grid2 grow">
+    <div class="panel">
+      <span class="tag" id="pTag">—</span>
+      <div class="qbig" id="pQ">Press New question</div>
+      <div class="mute" id="pTurn" style="font-size:13px;margin-bottom:14px">&nbsp;</div>
+      <div class="row">
+        <button class="btn solid" id="pAns" disabled>Answer now</button>
+        <button class="btn" id="pCalc" disabled>Call calculator</button>
+        <button class="btn ghost" id="pNew">New question</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="v" id="pEps">0</div><div class="k">questions</div></div>
+        <div class="stat"><div class="v" id="pAcc">–</div><div class="k">right</div></div>
+        <div class="stat"><div class="v" id="pRew">–</div><div class="k">avg stickers</div></div>
+      </div>
+    </div>
+    <div class="panel"><h3>What happened</h3><div class="log" id="pLog"></div></div>
+  </div>
+  <div class="eli5"><b>LIKE I'M FIVE</b>You just did RL by hand. After a few questions you probably stopped grabbing the calculator for 3 + 4. The agent figures out the same thing, from stickers alone.</div>
+</section>
+
+<!-- 4 LOOP -->
+<section class="slide" data-title="The loop">
+  <div class="kicker">How it fits together</div>
+  <h2>The agent loop</h2>
+  <p class="lede">Click any box. Press <span class="mono">Play the loop</span> to watch one hard question go round.</p>
+  <div style="display:grid;grid-template-columns:1.7fr 1fr;gap:20px;flex:1;min-height:0">
+    <svg viewBox="0 0 1010 440" width="100%" id="loopSvg">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#9046FF"/></marker></defs>
+      <path id="e-sp" class="edge ants" d="M215,150 L291,150" marker-end="url(#ah)"/>
+      <path id="e-pa" class="edge ants" d="M465,150 L541,150" marker-end="url(#ah)"/>
+      <path id="e-at" class="edge ants" d="M715,150 L791,150" marker-end="url(#ah)"/>
+      <path id="e-ts" class="edge ants" d="M880,113 C880,25 130,25 130,111" marker-end="url(#ah)"/>
+      <path id="e-ar" class="edge ants" d="M630,187 L630,331" marker-end="url(#ah)"/>
+      <path id="e-ru" class="edge ants" d="M543,370 L469,370" marker-end="url(#ah)"/>
+      <path id="e-up" class="edge ants" d="M380,333 L380,189" marker-end="url(#ah)"/>
+      <text class="elab" x="753" y="138" text-anchor="middle">calculator</text>
+      <text class="elab" x="505" y="34" text-anchor="middle">tool result, then another turn</text>
+      <text class="elab" x="642" y="265">answer</text>
+      <text class="elab" x="506" y="358" text-anchor="middle">score</text>
+      <text class="elab" x="392" y="265">better habits</text>
+    </svg>
+    <div class="panel" id="loopInfo"><h3>Click a box</h3><p class="mute" style="line-height:1.5">Each box is one piece of the project.</p></div>
+  </div>
+  <div class="row" style="margin-top:8px"><button class="btn solid" id="loopPlay">Play the loop</button><span class="mute" id="loopCap" style="font-size:14px"></span></div>
+</section>
+
+<!-- 5 WORDS -->
+<section class="slide" data-title="Six words">
+  <div class="kicker">Six words to know</div>
+  <h2>Idea first, name second</h2>
+  <p class="lede">Each card describes an idea in plain words. Click it to see the name grown-ups use for it.</p>
+  <div class="cards" id="cards"></div>
+</section>
+
+<!-- 6 EPISODE -->
+<section class="slide" data-title="One episode">
+  <div class="kicker">Trajectory</div>
+  <h2>One try, turn by turn</h2>
+  <p class="lede">A single try at one question is called an episode, or a trajectory. Watch what the agent sees and how likely each move is before it chooses.</p>
+  <div class="row" style="margin-bottom:12px">
+    <button class="btn sel" data-pol="rand">Coin-flip habits</button>
+    <button class="btn" data-pol="trained">Trained habits</button>
+    <span style="width:16px"></span>
+    <button class="btn ghost" id="eNew">New episode</button>
+    <button class="btn solid" id="eNext">Next turn</button>
+  </div>
+  <div class="grid2 grow">
+    <div class="panel">
+      <span class="tag" id="eTag">—</span>
+      <div class="qbig" id="eQ" style="font-size:38px">—</div>
+      <h3 style="margin-top:12px">What it sees</h3>
+      <div class="mono" id="eState" style="color:var(--p2);margin-bottom:12px">—</div>
+      <h3>How likely each move is</h3>
+      <div class="pbar"><span>answer</span><div class="track"><div class="fill c" id="eP0" style="width:50%"></div></div><span class="v" id="eV0">–</span></div>
+      <div class="pbar"><span>calculator</span><div class="track"><div class="fill" id="eP1" style="width:50%"></div></div><span class="v" id="eV1">–</span></div>
+    </div>
+    <div class="panel"><h3>Transcript</h3><div class="log" id="eLog"></div></div>
+  </div>
+</section>
+
+<!-- 7 REWARD -->
+<section class="slide" data-title="Reward">
+  <div class="kicker">Reward</div>
+  <h2>The sticker rule decides what it learns</h2>
+  <p class="lede">The bars show how many stickers each habit earns on average. The agent drifts toward the tallest bar in each group. Move the slider and watch the winner change.</p>
+  <div style="display:grid;grid-template-columns:1fr 280px;gap:24px;flex:1;min-height:0">
+    <div class="panel" id="rbars"></div>
+    <div class="panel">
+      <div class="ctl"><label>Calculator cost <span id="rcV">0.10</span></label><input type="range" id="rc" min="0" max="1.5" step="0.05" value="0.1"></div>
+      <label class="switch"><input type="checkbox" id="rh"> Give +0.5 for every calculator use</label>
+      <p id="rMsg" style="margin-top:16px;line-height:1.5;font-size:15px"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 8 GRPO -->
+<section class="slide" data-title="GRPO">
+  <div class="kicker">The learning trick</div>
+  <h2>Grade each try against its group</h2>
+  <p class="lede">Give the agent the same question 8 times. Work out the group's average stickers. Tries above average get their moves made more likely; tries below average get them made less likely. This is called <b style="color:var(--p2)">GRPO</b> (Group Relative Policy Optimization).</p>
+  <div class="row" style="margin-bottom:10px">
+    <button class="btn sel" data-gd="hard">Hard question</button><button class="btn" data-gd="easy">Easy question</button>
+    <div style="width:220px;margin-left:12px" class="ctl"><label>Tries in the group <span id="ggV">8</span></label><input type="range" id="gg" min="1" max="10" value="8"></div>
+    <button class="btn solid" id="gGo">Sample a group</button>
+  </div>
+  <div class="panel grow">
+    <div class="row" style="justify-content:space-between;margin-bottom:10px"><span class="mono" id="gQ" style="color:var(--c)">—</span><span class="mute" style="font-size:13px">group average <span class="num" id="gMean">–</span></span></div>
+    <div class="gr mute" style="font-size:11px;font-family:var(--mono)"><span>TRY</span><span>MOVES</span><span>STICKERS</span><span>BETTER OR WORSE THAN AVERAGE</span></div>
+    <div class="grow-rows" id="gRows"></div>
+    <p id="gMsg" style="margin-top:12px;font-size:15px;line-height:1.5"></p>
+  </div>
+</section>
+
+<!-- 9 TRAIN -->
+<section class="slide" data-title="Watch it learn">
+  <div class="kicker">Live training · runs in this page</div>
+  <h2>Watch it learn</h2>
+  <div class="trainer" style="margin-top:8px">
+    <div class="panel" style="overflow:auto">
+      <h3>Experiments</h3>
+      <div class="row" style="gap:6px;margin-bottom:8px">
+        <button class="btn sel" data-pre="default">Default</button>
+        <button class="btn" data-pre="cost">Pricey calculator</button>
+        <button class="btn" data-pre="hack">Sticker for tool use</button>
+        <button class="btn" data-pre="g1">Group of 1</button>
+      </div>
+      <div class="ctl"><label>Calculator cost <span id="tcV">0.10</span></label><input type="range" id="tc" min="0" max="1.5" step="0.05" value="0.1"></div>
+      <div class="ctl"><label>Tries per group <span id="tgV">8</span></label><input type="range" id="tg" min="1" max="16" value="8"></div>
+      <div class="ctl"><label>Learning speed <span id="tlV">0.05</span></label><input type="range" id="tl" min="0.01" max="0.5" step="0.01" value="0.05"></div>
+      <label class="switch" style="margin:6px 0 14px"><input type="checkbox" id="th"> +0.5 per calculator use</label>
+      <div class="row"><button class="btn solid" id="tPlay">Play</button><button class="btn ghost" id="tReset">Reset</button></div>
+    </div>
+    <div class="panel" style="display:flex;flex-direction:column">
+      <svg class="chart" id="chart" viewBox="0 0 600 340"></svg>
+      <div class="legend">
+        <span><i style="background:#9046FF"></i>uses calculator on hard</span>
+        <span><i style="background:#A770FF;opacity:.6"></i>uses calculator on easy</span>
+        <span><i style="background:#7BD9E8"></i>right on hard</span>
+      </div>
+    </div>
+    <div class="panel" style="overflow:auto">
+      <h3>Its habits right now</h3>
+      <p class="mute" style="font-size:12px;margin-bottom:6px">chance it grabs the calculator</p>
+      <div id="tPol"></div>
+      <h3 style="margin-top:14px">Scoreboard</h3>
+      <div class="mono" style="font-size:13px;line-height:1.9" id="tStats"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 EXPERIMENTS -->
+<section class="slide" data-title="Experiments">
+  <div class="kicker">What we found</div>
+  <h2>Four experiments, four lessons</h2>
+  <p class="lede">Each row is a command in <span class="mono">train.py</span>. The numbers come from running them on this laptop. <span class="mono">Run it</span> replays the same experiment live.</p>
+  <table class="xt">
+    <tr><th>Experiment</th><th>What happened</th><th>Lesson, like I'm five</th><th></th></tr>
+    <tr><td><code>python3 train.py</code></td><td>Calculator on hard questions: <span class="num">50% → 99.5%</span>. On easy: <span class="num">50% → 0.6%</span>. Right on hard: <span class="num">50% → 99.7%</span>.</td><td>The kid learns when the calculator is worth it.</td><td><button class="btn" data-run="default">Run it</button></td></tr>
+    <tr><td><code>--tool-cost 1.5</code></td><td>It gives up the calculator. Right on hard falls to <span class="num">10%</span>.</td><td>The sticker rule wins, even when it makes the kid worse at homework.</td><td><button class="btn" data-run="cost">Run it</button></td></tr>
+    <tr><td><code>--hack</code></td><td>Stickers go <i>up</i> to <span class="num">+1.67</span>, right answers drop to about <span class="num">60%</span>, <span class="num">2.7</span> calculator uses per question.</td><td>Pay for calculator use and you get a kid who keeps pressing buttons. This is called <b>reward hacking</b>.</td><td><button class="btn" data-run="hack">Run it</button></td></tr>
+    <tr><td><code>--group 1</code></td><td>Habits stay at <span class="num">50%</span> forever.</td><td>With one try there is nothing to compare against, so GRPO has no signal.</td><td><button class="btn" data-run="g1">Run it</button></td></tr>
+  </table>
+</section>
+
+<!-- 11 MAP -->
+<section class="slide" data-title="Toy to real">
+  <div class="kicker">From toy to real</div>
+  <h2>How each piece grows up</h2>
+  <p class="lede">Every piece of our toy has a big version in real Agentic RL. The loop and the GRPO update stay the same.</p>
+  <div class="map" id="map"></div>
+  <div class="eli5"><b>NEXT STEP</b>Run the same GRPO loop on a small real model (for example Qwen2.5-0.5B) with Hugging Face TRL's <span class="mono">GRPOTrainer</span>, and reward it for using a calculator tool correctly.</div>
+</section>
+
+<!-- 12 TEAM -->
+<section class="slide" data-title="Who does what">
+  <div class="kicker">The 30-minute plan</div>
+  <h2>Who does what</h2>
+  <div class="grid2" style="margin-top:10px">
+    <div class="panel"><div class="kicker">Person A</div><h3>The world · <span class="mono" style="color:var(--p2)">env.py</span></h3>
+      <p style="line-height:1.6;font-size:15px">→ Explain the questions, the calculator, what the agent sees, and the sticker rule<br>→ Run <span class="mono">--hack</span> and explain why it breaks<br>→ Stretch: add a second tool or a third difficulty</p></div>
+    <div class="panel"><div class="kicker">Person B</div><h3>The learner · <span class="mono" style="color:var(--p2)">train.py</span></h3>
+      <p style="line-height:1.6;font-size:15px">→ Explain habits, groups, "better than average", and the update<br>→ Run <span class="mono">--group 1</span> and explain why nothing changes<br>→ Stretch: let the agent see the turn number</p></div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <div class="mono" style="font-size:14px;line-height:2">
+      <span class="num">0–5</span>&nbsp;&nbsp; together · the story and the six words<br>
+      <span class="num">5–15</span>&nbsp; split · read your file, run <span style="color:var(--p2)">cd ~/Desktop/agentic-rl-demo</span> then <span style="color:var(--p2)">python3 train.py</span><br>
+      <span class="num">15–25</span> split · run your experiment, write the result in the doc<br>
+      <span class="num">25–30</span> together · teach each other: in a real LLM agent, what replaces the table, the calculator and the sticker rule?
+    </div>
+  </div>
+</section>
+
+<nav class="nav">
+  <button class="btn ghost" id="prev">← Back</button>
+  <div class="dots" id="dots"></div>
+  <div class="row"><span class="count" id="count"></span><button class="btn solid" id="next">Next →</button></div>
+</nav>
+
+<script>
+/* ================= engine: a JS copy of env.py + train.py ================= */
+function rng32(seed){let a=seed>>>0;return function(){a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const randint=(r,lo,hi)=>lo+Math.floor(r()*(hi-lo+1));
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const MEM={easy:.95,hard:.10};
+const STATES=['easy|0','easy|1','hard|0','hard|1'];
+function makeQ(r,force){
+  const d=force||(r()<.5?'easy':'hard');
+  if(d==='easy'){const a=randint(r,1,9),b=randint(r,1,9);return{d,text:`${a} + ${b}`,ans:a+b}}
+  const a=randint(r,100,999),b=randint(r,100,999);return{d,text:`${a} × ${b}`,ans:a*b}
+}
+function guess(q,r){return r()<MEM[q.d]?q.ans:q.ans+(r()<.5?-1:1)*randint(r,1,50)}
+function rewardFn(correct,calls,cfg){let x=(correct?1:0)-cfg.cost*calls;if(cfg.hack)x+=.5*calls;return x}
+class Policy{
+  constructor(){this.L={};STATES.forEach(s=>this.L[s]=[0,0])}
+  probs(s){const z=this.L[s],m=Math.max(z[0],z[1]),e=z.map(v=>Math.exp(v-m)),S=e[0]+e[1];return[e[0]/S,e[1]/S]}
+  act(s,r){return r()<this.probs(s)[0]?0:1}
+}
+function rollout(pol,q,r,cfg){
+  let has=false,calls=0,correct=false;const steps=[],log=[];
+  for(let t=0;t<cfg.maxTurns;t++){
+    const s=q.d+'|'+(has?1:0),p=pol.probs(s),a=pol.act(s,r);steps.push({s,a,p});
+    if(a===1){calls++;has=true;log.push({type:'tool',res:q.ans})}
+    else{const reply=has?q.ans:guess(q,r);correct=reply===q.ans;log.push({type:'answer',reply,correct,fromTool:has});break}
+  }
+  if(!log.length||log[log.length-1].type!=='answer')log.push({type:'timeout'});
+  return{steps,reward:rewardFn(correct,calls,cfg),correct,calls,log}
+}
+function trainStep(pol,r,cfg){
+  const upd={};STATES.forEach(s=>upd[s]=[0,0]);const rs=[];
+  for(let b=0;b<cfg.batch;b++){
+    const q=makeQ(r),G=[];for(let g=0;g<cfg.group;g++)G.push(rollout(pol,q,r,cfg));
+    const rw=G.map(g=>g.reward),mean=avg(rw),std=Math.sqrt(avg(rw.map(x=>(x-mean)**2)));rs.push(...rw);
+    for(const g of G){const adv=(g.reward-mean)/(std+1e-6);
+      for(const st of g.steps){const p=pol.probs(st.s);for(let k=0;k<2;k++)upd[st.s][k]+=adv*((k===st.a?1:0)-p[k])}}
+  }
+  const n=cfg.batch*cfg.group;
+  STATES.forEach(s=>{for(let k=0;k<2;k++)pol.L[s][k]+=cfg.lr*upd[s][k]/n*cfg.group});
+  return avg(rs);
+}
+function evaluate(pol,cfg,n=400){
+  const r=rng32(123),st={easy:[0,0,0,0],hard:[0,0,0,0]};
+  for(let i=0;i<n;i++){const q=makeQ(r),o=rollout(pol,q,r,cfg),s=st[q.d];s[0]++;s[1]+=o.correct;s[2]+=o.reward;s[3]+=o.calls}
+  const out={};for(const d in st){const s=st[d];out[d]={acc:s[1]/s[0],rew:s[2]/s[0],calls:s[3]/s[0]}}
+  out.all={rew:(st.easy[2]+st.hard[2])/n,calls:(st.easy[3]+st.hard[3])/n,acc:(st.easy[1]+st.hard[1])/n};
+  return out;
+}
+const BASE={cost:.1,hack:false,group:8,batch:16,lr:.05,maxTurns:4};
+const fmt=(x,d=2)=>(x>=0?'+':'')+x.toFixed(d);
+const pct=x=>(x*100).toFixed(1)+'%';
+const $=id=>document.getElementById(id);
+
+/* a pre-trained policy for the episode slide */
+const TRAINED=new Policy();{const r=rng32(1);for(let i=0;i<300;i++)trainStep(TRAINED,r,BASE)}
+
+/* ================= navigation ================= */
+const slides=[...document.querySelectorAll('.slide')];let cur=0;const onEnter={};
+slides.forEach((s,i)=>{const b=document.createElement('button');b.title=s.dataset.title;b.onclick=()=>go(i);$('dots').appendChild(b)});
+function go(i){
+  cur=Math.max(0,Math.min(slides.length-1,i));
+  slides.forEach((s,j)=>s.classList.toggle('on',j===cur));
+  [...$('dots').children].forEach((b,j)=>b.classList.toggle('on',j===cur));
+  $('count').textContent=(cur+1)+' / '+slides.length;
+  $('prev').disabled=cur===0;$('next').disabled=cur===slides.length-1;
+  history.replaceState(null,'','#'+(cur+1));
+  onEnter[cur]&&onEnter[cur]();
+}
+$('prev').onclick=()=>go(cur-1);$('next').onclick=()=>go(cur+1);
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(['ArrowRight','PageDown'].includes(e.key)){e.preventDefault();go(cur+1)}
+  if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();go(cur-1)}
+});
+
+/* ================= 1 story ================= */
+let storyN=0;const storyP=[...document.querySelectorAll('.story .panel')];
+function storyShow(){storyP.forEach((p,i)=>p.classList.toggle('on',i<storyN));$('storyNext').disabled=storyN>=storyP.length}
+$('storyNext').onclick=()=>{storyN++;storyShow()};$('storyReset').onclick=()=>{storyN=0;storyShow()};
+onEnter[1]=()=>{if(storyN===0){storyN=1;storyShow()}};storyShow();
+
+/* ================= 2 compare ================= */
+const CMP=[
+ ['Who learns','A brain that starts knowing nothing','A large language model that can already read, write and reason'],
+ ['A move is','A button press: left, right, jump, motor push','Text it writes: thinking, an answer, or a tool call like calculator("347 × 829")'],
+ ['The world','A game screen or a robot body','Tools and apps: search, code runner, calculator, websites'],
+ ['A try lasts','Often thousands of tiny steps','A few turns of a conversation; each tool result gets added to what it reads next'],
+ ['Stickers come','Often after every step (points in a game)','Usually once, at the end: did the code pass its tests, was the answer right?'],
+ ['Tries needed','Millions, learning from zero','Hundreds to thousands, since it already knows language'],
+ ['What it learns','How to play from scratch','When to use which tool, in what order, and when to stop and answer'],
+];
+const cmpEl=$('cmp');let cmpN=0;
+CMP.forEach(([l,a,b])=>{cmpEl.insertAdjacentHTML('beforeend',`<div class="lab rowx">${l}</div><div class="rowx">${a}</div><div class="ag rowx">${b}</div>`)});
+const cmpRows=[...cmpEl.querySelectorAll('.rowx')];
+function cmpShow(){cmpRows.forEach((r,i)=>r.classList.toggle('on',Math.floor(i/3)<cmpN));$('cmpNext').disabled=cmpN>=CMP.length}
+$('cmpNext').onclick=()=>{cmpN++;cmpShow()};$('cmpAll').onclick=()=>{cmpN=CMP.length;cmpShow()};
+onEnter[2]=()=>{if(cmpN===0){cmpN=1;cmpShow()}};cmpShow();
+
+/* ================= 3 play ================= */
+const P={r:rng32(Date.now()%1e9),q:null,turn:0,calls:0,has:false,done:true,eps:0,cor:0,tot:0,lines:[]};
+function pRender(){
+  $('pTag').textContent=P.q?P.q.d:'—';$('pTag').className='tag'+(P.q&&P.q.d==='hard'?' hard':'');
+  $('pQ').textContent=P.q?P.q.text+' = ?':'Press New question';
+  $('pTurn').textContent=P.q?(P.done?'Done. Press New question.':`Turn ${P.turn+1} of 4`+(P.has?' · you have the calculator result':'')):'\u00a0';
+  $('pAns').disabled=$('pCalc').disabled=P.done;
+  $('pLog').innerHTML=P.lines.join('<br>');
+  $('pEps').textContent=P.eps;$('pAcc').textContent=P.eps?pct(P.cor/P.eps):'–';$('pRew').textContent=P.eps?fmt(P.tot/P.eps):'–';
+}
+function pFinish(correct,why){
+  const rw=rewardFn(correct,P.calls,BASE);P.done=true;P.eps++;P.cor+=correct;P.tot+=rw;
+  if(why)P.lines.push(`<span class="mute">${why}</span>`);
+  P.lines.push(`stickers: <span class="num">${fmt(rw)}</span>`);pRender();
+}
+$('pNew').onclick=()=>{P.q=makeQ(P.r);P.turn=0;P.calls=0;P.has=false;P.done=false;P.lines=[`Q: ${P.q.text}`];pRender()};
+$('pCalc').onclick=()=>{P.turn++;P.calls++;P.has=true;P.lines.push(`→ calculator("${P.q.text}") says <span class="num">${P.q.ans.toLocaleString()}</span>`);
+  if(P.turn>=4)pFinish(false,'ran out of turns without answering');else pRender()};
+$('pAns').onclick=()=>{const reply=P.has?P.q.ans:guess(P.q,P.r),ok=reply===P.q.ans;
+  P.lines.push(`→ answer ${reply.toLocaleString()} ${P.has?'(from calculator)':'(from memory)'} <span class="${ok?'ok':'bad'}">${ok?'right':'wrong'}</span>`+(ok?'':` <span class="mute">real answer ${P.q.ans.toLocaleString()}</span>`));
+  pFinish(ok)};
+pRender();
+
+/* ================= 4 loop ================= */
+const NODES=[
+ {id:'state',x:130,y:150,t:'State',s:'what it sees',info:'What the agent can see right now: is the question easy or hard, and does it already have a calculator result? That gives 4 possible situations.',code:'observe() in env.py'},
+ {id:'policy',x:380,y:150,t:'Policy',s:'its habits',info:'Its habits. For each of the 4 situations, a chance of answering and a chance of grabbing the calculator. Everything starts at 50/50, like flipping a coin.',code:'class Policy in train.py'},
+ {id:'action',x:630,y:150,t:'Action',s:'one move',info:'One move per turn: answer now, or call the calculator.',code:'ACTIONS in env.py'},
+ {id:'tool',x:880,y:150,t:'Tool',s:'calculator',info:'The calculator gives back the exact result, and the agent gets another turn with that result in view. In a real agent the tool could be a web search, a code runner or an app.',code:'calculator() in env.py'},
+ {id:'reward',x:630,y:370,t:'Reward',s:'stickers',info:'One score when the try ends: +1 if the answer is right, minus 0.10 for each calculator use.',code:'reward_fn() in env.py'},
+ {id:'update',x:380,y:370,t:'Update',s:'GRPO',info:'Compare several tries at the same question. Make the moves from better-than-average tries more likely next time.',code:'train() in train.py'},
+];
+const svg=$('loopSvg'),NS='http://www.w3.org/2000/svg';
+NODES.forEach(n=>{const g=document.createElementNS(NS,'g');g.setAttribute('class','node');g.id='n-'+n.id;
+  g.innerHTML=`<rect x="${n.x-85}" y="${n.y-36}" width="170" height="72" rx="12"/><text class="t1" x="${n.x}" y="${n.y-2}" text-anchor="middle">${n.t}</text><text class="t2" x="${n.x}" y="${n.y+20}" text-anchor="middle">${n.s}</text>`;
+  g.onclick=()=>{document.querySelectorAll('.node').forEach(x=>x.classList.remove('sel'));g.classList.add('sel');
+    $('loopInfo').innerHTML=`<div class="kicker">${n.s}</div><h3>${n.t}</h3><p style="line-height:1.55;font-size:15px;margin:8px 0 12px">${n.info}</p><span class="mono" style="color:var(--p2);font-size:13px">${n.code}</span>`};
+  svg.appendChild(g)});
+const SEQ=[['n-state','Turn 1. It sees: hard question, no result yet.'],['e-sp'],['n-policy','Its habits say: 50% answer, 50% calculator.'],['e-pa'],['n-action','It picks: calculator.'],['e-at'],['n-tool','The calculator says 287,663.'],['e-ts'],
+ ['n-state','Turn 2. It sees: hard question, has the result.'],['e-sp'],['n-policy','Habits again.'],['e-pa'],['n-action','It picks: answer 287,663.'],['e-ar'],['n-reward','Right! 1 sticker minus 0.10 for the calculator = +0.90.'],['e-ru'],['n-update','GRPO compares this try with its group and nudges the habits.'],['e-up'],['n-policy','Next time, the calculator is a bit more likely on hard questions.']];
+let loopT=null;
+$('loopPlay').onclick=()=>{clearInterval(loopT);let i=0;
+  loopT=setInterval(()=>{document.querySelectorAll('#loopSvg .hot').forEach(x=>x.classList.remove('hot'));
+    if(i>=SEQ.length){clearInterval(loopT);return}
+    const [id,cap]=SEQ[i];$(id).classList.add('hot');if(cap)$('loopCap').textContent=cap;i++},550)};
+
+/* ================= 5 cards ================= */
+const CARDS=[
+ ['The world the agent acts in: the questions, the calculator, and the rules of the game.','Environment','env.py'],
+ ['What the agent can see before it moves: easy or hard question, and do I already have a calculator result?','State','observe()'],
+ ['One move per turn: answer now, or call the calculator.','Action · tool call','ACTIONS'],
+ ['One whole try at a question, from first look to final answer. It can take a few turns.','Trajectory · rollout','rollout()'],
+ ['The stickers: +1 for a right answer, minus 0.10 for each calculator use.','Reward','reward_fn()'],
+ ['The agent\'s habits: in each situation, how likely it is to pick each move.','Policy','class Policy'],
+];
+CARDS.forEach(([p,t,c])=>{const b=document.createElement('button');b.className='card';
+  b.innerHTML=`<div class="plain">${p}</div><div class="hint">click to reveal the name</div><div class="term">${t}<small>${c}</small></div>`;
+  b.onclick=()=>b.classList.toggle('open');$('cards').appendChild(b)});
+
+/* ================= 6 episode ================= */
+const E={pol:'rand',r:rng32(42),ep:null,i:0,q:null};const RAND=new Policy();
+document.querySelectorAll('[data-pol]').forEach(b=>b.onclick=()=>{E.pol=b.dataset.pol;document.querySelectorAll('[data-pol]').forEach(x=>x.classList.toggle('sel',x===b));eNew()});
+function stateText(s){const[d,h]=s.split('|');return `${d} question · ${h==='1'?'has the calculator result':'no result yet'}`}
+function eNew(){E.q=makeQ(E.r);E.ep=rollout(E.pol==='rand'?RAND:TRAINED,E.q,E.r,BASE);E.i=0;
+  $('eTag').textContent=E.q.d;$('eTag').className='tag'+(E.q.d==='hard'?' hard':'');$('eQ').textContent=E.q.text+' = ?';
+  $('eLog').innerHTML=`Q: ${E.q.text}`;eShowState(0);$('eNext').disabled=false}
+function eShowState(i){const st=E.ep.steps[Math.min(i,E.ep.steps.length-1)];$('eState').textContent=stateText(st.s);
+  $('eP0').style.width=(st.p[0]*100)+'%';$('eP1').style.width=(st.p[1]*100)+'%';$('eV0').textContent=pct(st.p[0]);$('eV1').textContent=pct(st.p[1])}
+$('eNew').onclick=eNew;
+$('eNext').onclick=()=>{const ep=E.ep,i=E.i;if(i>=ep.log.length)return;const L=ep.log[i];let line='';
+  if(L.type==='tool')line=`turn ${i+1} → calculator("${E.q.text}") says <span class="num">${L.res.toLocaleString()}</span>`;
+  else if(L.type==='answer')line=`turn ${i+1} → answer ${L.reply.toLocaleString()} ${L.fromTool?'(from calculator)':'(from memory)'} <span class="${L.correct?'ok':'bad'}">${L.correct?'right':'wrong'}</span>`;
+  else line='<span class="mute">ran out of turns without answering</span>';
+  $('eLog').innerHTML+='<br>'+line;E.i++;
+  if(E.i<ep.steps.length)eShowState(E.i);
+  if(E.i>=ep.log.length){$('eLog').innerHTML+=`<br>stickers: <span class="num">${fmt(ep.reward)}</span>`;$('eNext').disabled=true}};
+eNew();
+
+/* ================= 7 reward ================= */
+function rDraw(){
+  const c=+$('rc').value,h=$('rh').checked,b=h?.5:0;$('rcV').textContent=c.toFixed(2);
+  const G=[['Easy question',[['answer from memory',.95],['calculator once, then answer',1-c+b],['calculator 3 times, then answer',1-3*c+3*b]]],
+           ['Hard question',[['answer from memory',.10],['calculator once, then answer',1-c+b],['calculator 3 times, then answer',1-3*c+3*b]]]];
+  const all=G.flatMap(g=>g[1].map(x=>x[1])),lo=Math.min(0,...all),hi=Math.max(1,...all),span=hi-lo,X=v=>(v-lo)/span*88;
+  let html='',wins=[];
+  G.forEach(([name,rows])=>{const best=rows.reduce((a,b)=>b[1]>a[1]?b:a);wins.push(best[0]);
+    html+=`<h3 style="margin:${html?'16px':'0'} 0 4px">${name}</h3>`;
+    rows.forEach(([lab,v])=>{const l=Math.min(X(0),X(v)),w=Math.abs(X(v)-X(0));
+      html+=`<div class="rb"><span>${lab}</span><div class="area"><div class="zero" style="left:${X(0)}%"></div><div class="bar ${lab===best[0]?'win':''}" style="left:${l}%;width:${Math.max(w,.4)}%"></div><span class="val" style="left:${Math.max(X(v),X(0))+1.5}%">${fmt(v)}</span></div></div>`})});
+  $('rbars').innerHTML=html;
+  let msg=`Best on easy: <b style="color:var(--p2)">${wins[0]}</b>. Best on hard: <b style="color:var(--p2)">${wins[1]}</b>.`;
+  if(h)msg+=' The sticker rule now pays for button pressing, so pressing more wins. That is reward hacking.';
+  else if(c>.9)msg+=' The calculator costs more than a hard right answer is worth, so the agent learns to guess.';
+  else msg+=' This matches what training finds.';
+  $('rMsg').innerHTML=msg;
+}
+$('rc').oninput=rDraw;$('rh').onchange=rDraw;rDraw();
+
+/* ================= 8 grpo ================= */
+const GS={d:'hard',r:rng32(9)};
+document.querySelectorAll('[data-gd]').forEach(b=>b.onclick=()=>{GS.d=b.dataset.gd;document.querySelectorAll('[data-gd]').forEach(x=>x.classList.toggle('sel',x===b));gGo()});
+$('gg').oninput=()=>{$('ggV').textContent=$('gg').value;gGo()};
+function gGo(){
+  const n=+$('gg').value,q=makeQ(GS.r,GS.d),G=[];for(let i=0;i<n;i++)G.push(rollout(RAND,q,GS.r,BASE));
+  const rw=G.map(g=>g.reward),mean=avg(rw),std=Math.sqrt(avg(rw.map(x=>(x-mean)**2)));
+  $('gQ').textContent=`Same question for every try: ${q.text} = ?`;$('gMean').textContent=fmt(mean);
+  $('gRows').innerHTML=G.map((g,i)=>{const adv=(g.reward-mean)/(std+1e-6),w=Math.min(Math.abs(adv),2.5)/2.5*50;
+    const acts=g.log.map(L=>L.type==='tool'?'<span class="a calc">calculator</span>':L.type==='answer'?`<span class="a ans ${L.correct?'ok':''}">answer ${L.correct?'✓':'✗'}</span>`:'<span class="a">out of turns</span>').join('');
+    return `<div class="gr"><span class="mono mute">#${i+1}</span><span class="acts">${acts}</span><span class="num">${fmt(g.reward)}</span><div class="advt"><div class="mid"></div><div class="f ${adv>=0?'pos':'neg'}" style="${adv>=0?'left:50%':'left:'+(50-w)+'%'};width:${w}%"></div></div></div>`}).join('');
+  let msg;
+  if(std<1e-9)msg=n===1?'With one try there is no group to compare against. Every try counts as "average", so nothing changes.':'Every try earned the same stickers, so none is better than average. This group teaches nothing.';
+  else msg='Purple bars: better than average, so those moves get more likely. Grey bars: worse than average, so those moves get less likely.';
+  $('gMsg').textContent=msg;
+}
+$('gGo').onclick=gGo;gGo();
+
+/* ================= 9 trainer ================= */
+const MAXIT=300;const T={pol:null,r:null,it:0,hist:[],run:false,raf:0,started:false};
+const PRE={default:{cost:.1,hack:false,group:8,lr:.05},cost:{cost:1.5,hack:false,group:8,lr:.05},hack:{cost:.1,hack:true,group:8,lr:.05},g1:{cost:.1,hack:false,group:1,lr:.05}};
+function tCfg(){return{...BASE,cost:+$('tc').value,group:+$('tg').value,lr:+$('tl').value,hack:$('th').checked}}
+function tLabels(){$('tcV').textContent=(+$('tc').value).toFixed(2);$('tgV').textContent=$('tg').value;$('tlV').textContent=(+$('tl').value).toFixed(2)}
+function tPoint(){const cfg=tCfg(),ev=evaluate(T.pol,cfg);T.hist.push({it:T.it,ph:T.pol.probs('hard|0')[1],pe:T.pol.probs('easy|0')[1],acc:ev.hard.acc,ev})}
+function tReset(){cancelAnimationFrame(T.raf);T.run=false;$('tPlay').textContent='Play';T.pol=new Policy();T.r=rng32(0);T.it=0;T.hist=[];tPoint();tDraw()}
+function tPreset(k){const p=PRE[k];$('tc').value=p.cost;$('tg').value=p.group;$('tl').value=p.lr;$('th').checked=p.hack;tLabels();
+  document.querySelectorAll('[data-pre]').forEach(b=>b.classList.toggle('sel',b.dataset.pre===k));tReset()}
+function tLoop(){if(!T.run)return;const cfg=tCfg();
+  for(let k=0;k<2&&T.it<MAXIT;k++){trainStep(T.pol,T.r,cfg);T.it++;if(T.it%3===0||T.it===MAXIT)tPoint()}
+  tDraw();if(T.it>=MAXIT){T.run=false;$('tPlay').textContent='Play';return}T.raf=requestAnimationFrame(tLoop)}
+function tPlay(){if(T.it>=MAXIT)tReset();T.run=!T.run;$('tPlay').textContent=T.run?'Pause':'Play';if(T.run)T.raf=requestAnimationFrame(tLoop)}
+function tDraw(){
+  const W=600,H=340,L=44,R=12,Tp=12,B=46,x=i=>L+i/MAXIT*(W-L-R),y=v=>Tp+(1-v)*(H-Tp-B);
+  let s='';[0,.25,.5,.75,1].forEach(v=>{s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#1f1a26"/><text x="${L-8}" y="${y(v)+4}" fill="#9b95a5" font-size="11" font-family="Sometype Mono,monospace" text-anchor="end">${v*100}%</text>`});
+  [0,100,200,300].forEach(i=>{s+=`<text x="${x(i)}" y="${H-B+18}" fill="#9b95a5" font-size="11" font-family="Sometype Mono,monospace" text-anchor="middle">${i}</text>`});
+  s+=`<text x="${(L+W-R)/2}" y="${H-6}" fill="#9b95a5" font-size="12" font-family="Inter" text-anchor="middle">practice rounds →</text>`;
+  const line=(k,col,extra='')=>`<polyline fill="none" stroke="${col}" stroke-width="2.5" ${extra} vector-effect="non-scaling-stroke" points="${T.hist.map(h=>x(h.it)+','+y(h[k])).join(' ')}"/>`;
+  s+=line('pe','#A770FF','opacity=".6" stroke-dasharray="5 4"')+line('acc','#7BD9E8')+line('ph','#9046FF');
+  $('chart').innerHTML=s;
+  $('tPol').innerHTML=STATES.map(st=>{const p=T.pol.probs(st)[1];return `<div style="font-size:12px;margin-top:8px">${stateText(st).replace(' question','').replace('has the calculator result','has result')}</div><div class="pbar" style="grid-template-columns:1fr 44px;margin-top:3px"><div class="track"><div class="fill" style="width:${p*100}%"></div></div><span class="v">${(p*100).toFixed(0)}%</span></div>`}).join('');
+  const ev=T.hist[T.hist.length-1].ev;
+  $('tStats').innerHTML=`round <span class="num">${T.it}</span> / ${MAXIT}<br>avg stickers <span class="num">${fmt(ev.all.rew)}</span><br>right on easy <span class="num">${pct(ev.easy.acc)}</span><br>right on hard <span class="num">${pct(ev.hard.acc)}</span><br>calculator uses per question <span class="num">${ev.all.calls.toFixed(2)}</span>`;
+}
+document.querySelectorAll('[data-pre]').forEach(b=>b.onclick=()=>{tPreset(b.dataset.pre);tPlay()});
+['tc','tg','tl'].forEach(id=>$(id).oninput=tLabels);
+$('tPlay').onclick=tPlay;$('tReset').onclick=tReset;
+tReset();
+onEnter[9]=()=>{if(!T.started){T.started=true;if(!T.run&&T.it===0)tPlay()}};
+document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{T.started=true;go(9);tPreset(b.dataset.run);tPlay()});
+
+/* ================= 11 map ================= */
+const MAP=[['the table of habits (4 rows)','the LLM\'s billions of weights'],['"answer" or "calculator"','the text it writes, including tool calls in JSON'],['rollout(): a few turns','a multi-turn chat where each tool result is added to the conversation'],['reward_fn(): +1 if right','a checker: tests pass, answer matches, or a grader model'],['our 30-line GRPO update','the same idea in a library, e.g. TRL GRPOTrainer']];
+$('map').innerHTML=MAP.map(([a,b])=>`<div class="l">${a}</div><svg viewBox="0 0 70 20"><path class="edge ants" d="M6,10 L58,10" marker-end="url(#ah)"/></svg><div class="r">${b}</div>`).join('');
+
+/* start */
+go(Math.max(0,(parseInt(location.hash.slice(1))||1)-1));
+</script>
+</body>
+</html>
